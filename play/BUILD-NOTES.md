@@ -207,3 +207,110 @@ unchanged.
   before, + `blockSource` and `retryBtn`).
 
 Not deployed by this change — the parent agent reviews and pushes.
+
+## Addendum — wallet-based entry + winner-record submission (28 Nov 2026)
+
+**Owner decision:** entry is by wallet, not by free-text name — so the
+wallets that earn guaranteed whitelist spots are recorded from birth.
+
+**What changed:**
+
+- **Wallet gate.** Before the first MINE, the player pastes a bitcoin
+  address into the "attach your wallet" panel (where the handle panel
+  was). The mine button stays disabled with "ATTACH YOUR WALLET FIRST"
+  until a valid address is attached. The address is stored in
+  localStorage (`sb.wallet`) and kept only in the browser. The handle
+  is demoted to an optional display label under the wallet panel.
+  **No wallet connect of any kind** — paste only, on purpose (no
+  external dependencies; the owner's refinement removed the Unisat
+  connect idea entirely — zero references remain).
+- **Validation, properly.** `validateAddress()` (marked
+  `/*__VALIDATE_START__*/…/*__VALIDATE_END__*/` in the script):
+  bech32 with checksum (BIP-173) for `bc1q…`, bech32m (BIP-350) for
+  `bc1p…` — including the BIP-350 encoding rules (v0 must be bech32,
+  v1+ must be bech32m, v1 program exactly 32 bytes, mixed case
+  rejected, ≤90 chars) — and Base58Check for `1…`/`3…`, backed by a
+  small pure-JS SHA-256 (needed for the double-SHA checksum).
+  Testnet (`tb1`/`bcrt1`) gets its own calm rejection. Errors are
+  specific: checksum failure, mixed case, inner space, wrong network.
+- **Birth stamping.** Every birth records `wallet` (and `submitted:
+  false`). The reveal card reads "recorded for bc1q…kt3a" (first 4 +
+  last 4 chars) with the full address in the born line's `title`.
+  One-birth-per-block now keys on **wallet + height**. The Book shows
+  only the attached wallet's births; births under other wallets — and
+  pre-wallet births — are counted in a note ("…live in other books")
+  but not shown. Attaching a different wallet warns, in the panel,
+  that it starts a separate book and old births stay under their
+  wallet.
+- **Book — whitelist section.** A bordered "GUARANTEED WHITELIST
+  SPOTS" box lists each WL-eligible birth of the current book (block,
+  species, spark) with its status: "not yet recorded" / "recorded —
+  submitted for the official record", plus a per-birth "record my
+  spot" button while unrecorded, and a "copy my spot record" button
+  that copies a plain-text record (wallet, block, hash, species,
+  spark, roll per birth). The intro states the rule plainly: a spot
+  enters the official record only once submitted, and every record
+  is checked against the public chain before it counts.
+- **Record my spot (submission flow).** After a WL-eligible birth,
+  the reveal card shows a prominent RECORD MY SPOT button. It opens
+  the winner-record form in a new tab, pre-filled via query params
+  (`?usp=pp_url&entry…=…`): wallet, block, hash, species, spark,
+  roll. The form is configured by two constants at the top of the
+  script — `FORM_URL` (currently the placeholder
+  `https://forms.gle/REPLACE-ME`) and `FORM_FIELDS` (placeholder
+  entry ids `entry.wallet`, `entry.block`, `entry.hash`,
+  `entry.species`, `entry.spark`, `entry.roll`). **The parent must
+  patch both with the real Google Form values before launch**; the
+  button renders and works mechanically either way. Clicking marks
+  the birth `submitted` locally (persisted), flips the reveal button
+  to a disabled "SPOT RECORDED", and updates the Book row + cell.
+- **Migration.** Births stored before this change have no `wallet`
+  field. They render under a no-wallet book as "recorded before
+  wallet entry" (cells, reveal line, WL status), a legacy WL-eligible
+  birth shows the WL box with an intro explaining it cannot be
+  submitted or claimed, and nothing throws. Verified by seeding two
+  legacy births (one plain, one WL-eligible) in the DOM test below.
+- **Copy.** Header now reads "births are written to a wallet, not a
+  name — so a whitelist spot can be recorded and claimed." Rules:
+  entry-by-wallet bullet added; "one birth per wallet per block";
+  spot terms now per wallet, with the submit-and-chain-check rule
+  spelled out; claim is by signing a message with **that same
+  wallet**. Share text includes the truncated wallet
+  ("…, recorded to bc1q…kt3a, so it carries…"). "guaranteed
+  whitelist spot" remains the exact phrase (11 occurrences). No hype,
+  no value promises added.
+
+**Validation (28 Nov 2026):**
+
+- `node --check` passes on the extracted script; page serves 200
+  locally; all 65 JS-referenced element IDs exist in the markup
+  (49 before; +16 wallet/record/WL elements).
+- **Validator unit tests (Node, 33/33 pass).** SHA-256 checked
+  against Node's crypto on the empty/"abc" vectors and 8 random
+  buffers (lengths 1–1000, incl. padding boundaries). Accepted:
+  two real `bc1q` (one from a live block output —
+  `bc1qljdr4wp72wy3svrapayxt6ect92h6x7vdxkt3a` — and the BIP-173
+  canonical example), one real `bc1p` from a live output
+  (`bc1pzjurctelsh…fc8t68`), real `3…` and `1…` from live outputs,
+  the genesis address `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa`, and
+  uppercase bech32. Rejected: every corrupted variant (one char
+  flipped mid-string and in the checksum, across bc1q/bc1p/3…/1…),
+  mixed-case bech32, a testnet address, empty/garbage input, and an
+  address with an inner space.
+- **Derivation untouched.** Same live-fetched 977,000 hash through
+  the extracted `derive()`: Slime, roll 594, rare, WL-eligible —
+  identical to the original test table.
+- **Full-flow DOM test (Node vm + stub DOM/fetch, 31/31 pass).**
+  Seeded legacy births → rendered without crashing, correct
+  "before wallet entry" labels, mine gated. Bad address rejected
+  with the checksum message; valid address attaches, short form
+  `bc1q…kt3a` shown, book switches (legacy counted as "other").
+  Mining the stubbed tip (block 977,000) produced a wallet-stamped
+  Slime birth; reveal showed the truncated wallet + full address in
+  `title`, record row armed. RECORD MY SPOT opened exactly one URL
+  on the placeholder form with all six fields pre-filled correctly;
+  `submitted` persisted; reveal button, WL row and cell all flipped
+  to "recorded"; one-birth-per-wallet then blocked a second mine.
+
+Not deployed by this change — the parent agent reviews, patches
+`FORM_URL`/`FORM_FIELDS` with the real form, and pushes.

@@ -153,6 +153,51 @@
   }
   .handle-row input::placeholder{ color:#5d574a; }
   .handle-row .hint{ color:var(--dim); font-size:13px; margin-top:8px; }
+
+  /* ---------- wallet entry ---------- */
+  .wallet-row{ margin:0 0 18px; }
+  .wallet-row label{ display:block; color:var(--dim); font-size:14px; margin-bottom:8px; }
+  .wallet-row .field{ display:flex; gap:10px; }
+  .wallet-row input{
+    flex:1; min-width:0;
+    background:var(--panel2); border:1px solid var(--line);
+    color:var(--ink); font:inherit; font-size:14px; padding:10px 12px;
+  }
+  .wallet-row input::placeholder{ color:#5d574a; }
+  .wallet-row .field .btn{ flex:none; }
+  .wallet-row .hint{ color:var(--dim); font-size:13px; margin-top:8px; }
+  .wallet-error{ color:#d98a4b; font-size:13px; margin:8px 0 0; }
+  .attached-line{ margin:0; font-size:15px; }
+  .attached-line b{ color:var(--accent); font-weight:normal; }
+  .link-btn{
+    background:none; border:none; color:var(--accent); font:inherit;
+    font-size:13px; cursor:pointer; text-decoration:underline; padding:0;
+  }
+  button.btn:disabled{ opacity:.5; cursor:default; filter:none; }
+
+  /* ---------- record my spot ---------- */
+  .record-row{ margin-top:20px; border-top:1px solid var(--line); padding-top:20px; }
+  .record-row .btn{ width:100%; }
+  .record-note{ color:var(--dim); font-size:13px; margin:10px 0 0; text-align:left; }
+
+  /* ---------- whitelist spots box ---------- */
+  .wl-box{
+    border:1px solid var(--accent); background:var(--panel);
+    padding:20px; margin:0 0 22px;
+  }
+  .wl-box h3{
+    font-family:"Press Start 2P", monospace; font-size:11px; line-height:1.8;
+    letter-spacing:1px; color:var(--ink); margin:0 0 10px; font-weight:normal;
+  }
+  .wl-box .wl-intro{ color:var(--dim); font-size:14px; margin:0 0 6px; }
+  .wl-row{
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+    font-size:14px; padding:9px 0; border-top:1px solid var(--line);
+  }
+  .wl-row .mini-btn{ flex:none; margin-left:0; }
+  .wl-box .btn{ margin-top:14px; }
+  .wl-box .record-note{ margin-top:10px; }
+  .cell .wl{ color:var(--dim); font-size:11px; margin:0 0 6px; overflow-wrap:anywhere; }
   .mine-btn{
     display:block; width:100%;
     font-family:"Press Start 2P", monospace; font-size:14px; line-height:1.6;
@@ -324,8 +369,8 @@
     <h1>SATLING<br />BIRTHS</h1>
     <p>every satling is born inside a bitcoin block. mine the live block,
     and the block's own hash decides which satling wakes up in it.</p>
-    <p class="dim">no wallet. no signup. the hash does the picking — and anyone
-    can check its work.</p>
+    <p class="dim">births are written to a wallet, not a name — so a whitelist spot can be
+    recorded and claimed. the hash does the picking — and anyone can check its work.</p>
   </header>
 
   <!-- LIVE BLOCK + MINE -->
@@ -352,18 +397,38 @@
       <button class="mini-btn" id="retryBtn" type="button" hidden>tap to retry now</button>
 
       <div style="border-top:1px solid var(--line); margin-top:22px; padding-top:22px;">
+        <div class="wallet-row">
+          <label for="walletInput">your bitcoin wallet — every birth is written to it</label>
+          <div id="walletForm">
+            <div class="field">
+              <input id="walletInput" type="text" autocomplete="off" spellcheck="false"
+                placeholder="bc1q… · bc1p… · 1… · 3…" />
+              <button class="btn ghost" id="attachBtn" type="button">ATTACH</button>
+            </div>
+            <p class="wallet-error" id="walletError" hidden></p>
+            <p class="hint">paste the address you will mint from. a whitelist spot is recorded to
+            this wallet at birth, and claimed later by signing a message with it. the address is
+            checked on this page and kept only in this browser — nothing is sent anywhere.</p>
+          </div>
+          <div id="walletAttached" hidden>
+            <p class="attached-line">births are written to <b id="walletAddrShort">—</b></p>
+            <p class="hint">wrong wallet? <button class="link-btn" id="changeWalletBtn" type="button">attach a different one</button> —
+            that starts a separate book. births already made stay under the wallet that made them.</p>
+          </div>
+        </div>
+
         <div class="handle-row">
-          <label for="handleInput">your handle — optional, written next to your births in your book</label>
+          <label for="handleInput">display name — optional, just a label shown next to your births</label>
           <div class="field">
             <span class="at">@</span>
             <input id="handleInput" type="text" autocomplete="off" spellcheck="false"
               maxlength="30" placeholder="yourname" />
           </div>
-          <p class="hint">stored only in this browser. leave it empty and your births are recorded without a name.</p>
+          <p class="hint">a name is only a label. the wallet above is what a birth — and a spot — is recorded to.</p>
         </div>
 
         <button class="mine-btn" id="mineBtn" type="button" disabled>LOADING THE CHAIN…</button>
-        <p class="mine-note" id="mineNote">one birth per person, per block. when the next block lands, a new birth opens.</p>
+        <p class="mine-note" id="mineNote">one birth per wallet, per block. when the next block lands, a new birth opens.</p>
 
         <div class="mining" id="mining" aria-live="polite">
           <div class="row"><span>nonce</span><b id="mNonce">0x00000000</b></div>
@@ -408,6 +473,10 @@
         <ul id="deriveList"></ul>
         <p class="hashline" id="birthHashLine"></p>
       </div>
+      <div class="record-row" id="recordRow" hidden>
+        <button class="btn" id="recordBtn" type="button">RECORD MY SPOT</button>
+        <p class="record-note" id="recordNote"></p>
+      </div>
       <div class="card-actions">
         <a class="btn" id="shareBtn" href="#" target="_blank" rel="noopener">SHARE ON X</a>
         <a class="btn ghost" id="explorerBtn" href="#" target="_blank" rel="noopener">VIEW BLOCK</a>
@@ -418,8 +487,17 @@
   <!-- COLLECTION / BOOK -->
   <section aria-label="Your book of births">
     <h2><span class="n">§</span> YOUR BOOK OF BIRTHS</h2>
-    <p class="sub">every birth you witness is written here, in this browser, next to the block it came from.</p>
+    <p class="sub">every birth you witness is written here, in this browser, under the wallet
+    that made it, next to the block it came from.</p>
+    <div class="wl-box" id="wlBox" hidden>
+      <h3>GUARANTEED WHITELIST SPOTS</h3>
+      <p class="wl-intro" id="wlIntro"></p>
+      <div id="wlList"></div>
+      <button class="btn ghost" id="copySpotBtn" type="button">COPY MY SPOT RECORD</button>
+      <p class="record-note" id="copySpotNote"></p>
+    </div>
     <p class="count-line" id="countLine"></p>
+    <p class="count-line" id="otherBookNote"></p>
     <div class="grid" id="collectionGrid"></div>
     <div class="empty" id="collectionEmpty">no births yet. mine the live block above — the first page of your book is waiting.</div>
   </section>
@@ -436,8 +514,9 @@
     answer. nothing about a birth can be edited after the block lands — bitcoin
     doesn't do rewrites.</p>
     <p class="dim">an entry becomes part of the official book when it is shared or
-    claimed. guaranteed-whitelist claims are bound to a wallet later by a signed
-    message — free, no transaction, nothing moves on-chain.</p>
+    submitted. every birth is written to the wallet that was attached when it
+    happened, and a guaranteed-whitelist claim is later proven by signing a
+    message with that same wallet — free, no transaction, nothing moves on-chain.</p>
   </section>
 
   <!-- RULES -->
@@ -445,7 +524,8 @@
     <h2><span class="n">§</span> RULES</h2>
     <p><strong>how it works</strong></p>
     <ul>
-      <li>one birth per person per block. when a new block lands, a new birth opens.</li>
+      <li>entry is by wallet. before your first birth you attach a bitcoin address — paste it once; it stays in this browser. births are written to that wallet, not to a name, so a whitelist spot can be recorded and claimed.</li>
+      <li>one birth per wallet per block. when a new block lands, a new birth opens.</li>
       <li>the species roll reads the last 16 digits of the block hash as a number from 0–999 and walks a fixed table: magma 0–169, crystal 170–329, shadow 330–479, slime 480–629, robo 630–769, shroom 770–889, ghost 890–999.</li>
       <li>a second reading of the hash sets the satling's spark: faint, bright, or — rarely — radiant.</li>
       <li><b>golden:</b> if the last 40 digits of the hash hold a run of 4 or more zero digits in a row, the golden pattern overrides the roll and a golden satling is born. at current difficulty that happens in roughly 1 of every 1,800 blocks — about once every twelve days.</li>
@@ -453,12 +533,13 @@
     <p><strong>rare blocks</strong></p>
     <ul>
       <li>a block is rare if its height is a multiple of 1,000 (978000, 979000, …), or its hash opens with 22 or more zero digits. ordinary blocks open with 19–20.</li>
-      <li>a birth on a rare block — and any golden birth — carries a <b>guaranteed whitelist spot</b>. not first-come-first-served. it is written down with the birth.</li>
+      <li>a birth on a rare block — and any golden birth — carries a <b>guaranteed whitelist spot</b>. not first-come-first-served. it is recorded to the wallet that made the birth, at the moment of the birth.</li>
     </ul>
     <p><strong>the guaranteed whitelist spot — terms</strong></p>
     <ul>
-      <li>one guaranteed whitelist spot per person, no matter how many rare births they collect.</li>
-      <li>the spot is claimed before the mint by signing a message with the wallet you will mint from. signing is free and moves nothing.</li>
+      <li>one guaranteed whitelist spot per wallet, no matter how many rare births it collects.</li>
+      <li>a spot only enters the official record once you submit it — the record button appears with the birth, and the form opens with everything filled in. every submitted record is checked against the public chain before it counts: a record that fails the same derivation anyone can run in the verifier below does not count.</li>
+      <li>the spot is claimed before the mint by signing a message with that same wallet. signing is free and moves nothing.</li>
       <li>the mint itself stays what it has always been: free, one per wallet.</li>
       <li>a whitelist spot is a place in line, not money. nothing on this page is a promise of value, price, or profit — satlings are collectibles, born in blocks.</li>
     </ul>
@@ -514,6 +595,23 @@
    sources (mempool.space, blockstream.info as fallback). The derivation
    only reads the block hash + height, so the answer is identical no
    matter which source answered. */
+
+/* ================= winner-record form =================
+   "record my spot" opens this form with the birth pre-filled via query
+   params. FORM_URL is the live Google Form ("Satlings — Book of
+   Births: whitelist spot record", public short link
+   https://forms.gle/dytTfeRii99UFcvF6; responses land in the
+   "Satlings whitelist records" spreadsheet); FORM_FIELDS maps our
+   fields to its entry ids (verified against the live form). */
+const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfPBj4vLhaV0a4sHNhR50yPBZlL5sj3qsqwwRhQo70HisqKhQ/viewform';
+const FORM_FIELDS = {
+  wallet: 'entry.1007942154',
+  block: 'entry.440101000',
+  hash: 'entry.2025216743',
+  species: 'entry.1771850628',
+  spark: 'entry.1837186762',
+  roll: 'entry.1793217037'
+};
 
 /*__DERIVE_START__*/
 const RARE_ZERO_THRESHOLD = 22; /* leading zero hex digits that make a block hash-rare */
@@ -574,6 +672,188 @@ function derive(height, hash) {
 }
 /*__DERIVE_END__*/
 
+/* ================= address validation =================
+   mainnet only, real checksums: bech32 (BIP-173) for bc1q…, bech32m
+   (BIP-350) for bc1p…, base58check for 1…/3…. a typo'd address fails
+   here and never attaches. */
+/*__VALIDATE_START__*/
+function sha256Bytes(msg) {
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a,
+      h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  const bitLen = msg.length * 8;
+  const padded = new Uint8Array(((msg.length + 9 + 63) >> 6) << 6);
+  padded.set(msg);
+  padded[msg.length] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 4, bitLen >>> 0);
+  dv.setUint32(padded.length - 8, Math.floor(bitLen / 0x100000000));
+  const w = new Int32Array(64);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0;
+      d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+  }
+  const out = new Uint8Array(32);
+  const od = new DataView(out.buffer);
+  [h0, h1, h2, h3, h4, h5, h6, h7].forEach(function (v, i) { od.setInt32(i * 4, v); });
+  return out;
+}
+
+const B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function base58Decode(s) {
+  const le = [];
+  for (let i = 0; i < s.length; i++) {
+    const v = B58_ALPHABET.indexOf(s.charAt(i));
+    if (v < 0) return null;
+    let carry = v;
+    for (let j = 0; j < le.length; j++) {
+      carry += le[j] * 58;
+      le[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) { le.push(carry & 0xff); carry >>= 8; }
+  }
+  let zeros = 0;
+  while (zeros < s.length && s.charAt(zeros) === '1') zeros++;
+  const out = new Uint8Array(zeros + le.length);
+  for (let i = 0; i < le.length; i++) out[zeros + le.length - 1 - i] = le[i];
+  return out;
+}
+
+const BECH32_MAP = {};
+'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.split('').forEach(function (c, i) { BECH32_MAP[c] = i; });
+function bech32Polymod(values) {
+  const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+  let chk = 1;
+  for (let i = 0; i < values.length; i++) {
+    const top = chk >>> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ values[i];
+    for (let g = 0; g < 5; g++) if ((top >>> g) & 1) chk ^= GEN[g];
+  }
+  return chk >>> 0;
+}
+function hrpExpand(hrp) {
+  const out = [];
+  for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) >>> 5);
+  out.push(0);
+  for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) & 31);
+  return out;
+}
+/* { hrp, data } (data without the 6 checksum chars) when the checksum
+   verifies against enc — 1 for bech32, 0x2bc830a3 for bech32m. */
+function bech32Decode(addr, enc) {
+  if (addr.length < 8 || addr.length > 90) return null;
+  const pos = addr.lastIndexOf('1');
+  if (pos < 1 || pos + 7 > addr.length) return null;
+  const hrp = addr.slice(0, pos);
+  const data = [];
+  for (let i = pos + 1; i < addr.length; i++) {
+    const v = BECH32_MAP[addr.charAt(i)];
+    if (v === undefined) return null;
+    data.push(v);
+  }
+  if (bech32Polymod(hrpExpand(hrp).concat(data)) !== enc) return null;
+  return { hrp: hrp, data: data.slice(0, data.length - 6) };
+}
+function convertBits(data, from, to, pad) {
+  let acc = 0, bits = 0;
+  const out = [];
+  const maxv = (1 << to) - 1;
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i];
+    if (v < 0 || (v >>> from) !== 0) return null;
+    acc = (acc << from) | v;
+    bits += from;
+    while (bits >= to) { bits -= to; out.push((acc >>> bits) & maxv); }
+  }
+  if (pad) { if (bits) out.push((acc << (to - bits)) & maxv); }
+  else if (bits >= from || ((acc << (to - bits)) & maxv)) return null;
+  return out;
+}
+
+function checkSegwit(addr) {
+  const bad = { ok: false, error: 'that address does not check out — its checksum fails, so a character is off somewhere. copy it again from your wallet and re-paste.' };
+  if (addr !== addr.toLowerCase() && addr !== addr.toUpperCase()) {
+    return { ok: false, error: 'that address mixes upper and lower case. a bc1 address is written one way or the other — copy it again from your wallet.' };
+  }
+  const a = addr.toLowerCase();
+  const asBech32 = bech32Decode(a, 1);
+  const asBech32m = asBech32 ? null : bech32Decode(a, 0x2bc830a3);
+  const dec = asBech32 || asBech32m;
+  if (!dec || !dec.data.length) return bad;
+  if (dec.hrp !== 'bc') {
+    return { ok: false, error: 'that is not a mainnet address. births are written to mainnet wallets — paste the address you will mint from.' };
+  }
+  const ver = dec.data[0];
+  if (ver > 16) return bad;
+  const prog = convertBits(dec.data.slice(1), 5, 8, false);
+  if (!prog || prog.length < 2 || prog.length > 40) return bad;
+  if (ver === 0) {
+    if (!asBech32) return bad; /* witness v0 must be bech32 */
+    if (prog.length !== 20 && prog.length !== 32) return bad;
+    return { ok: true, kind: 'segwit', address: a };
+  }
+  if (!asBech32m) return bad; /* witness v1+ must be bech32m */
+  if (ver === 1 && prog.length !== 32) return bad;
+  return { ok: true, kind: ver === 1 ? 'taproot' : 'segwit v' + ver, address: a };
+}
+
+function checkBase58(addr) {
+  const bad = { ok: false, error: 'that address does not check out — its checksum fails, so a character is off somewhere. copy it again from your wallet and re-paste.' };
+  const bytes = base58Decode(addr);
+  if (!bytes || bytes.length !== 25) return bad;
+  const payload = bytes.slice(0, 21);
+  const digest = sha256Bytes(sha256Bytes(payload));
+  for (let i = 0; i < 4; i++) if (bytes[21 + i] !== digest[i]) return bad;
+  if (payload[0] === 0x00) return { ok: true, kind: 'legacy', address: addr };
+  if (payload[0] === 0x05) return { ok: true, kind: 'script', address: addr };
+  return { ok: false, error: 'that is not a mainnet bitcoin address. births are written to mainnet wallets — paste the address you will mint from.' };
+}
+
+/* validateAddress(raw) -> { ok:true, kind, address } | { ok:false, error } */
+function validateAddress(raw) {
+  const addr = String(raw || '').trim();
+  if (!addr) return { ok: false, error: 'paste your bitcoin address first.' };
+  if (/\s/.test(addr)) {
+    return { ok: false, error: 'that address has a space in it. copy it again — the whole thing, exactly as your wallet shows it.' };
+  }
+  const low = addr.toLowerCase();
+  if (low.indexOf('bc1') === 0) return checkSegwit(addr);
+  if (low.indexOf('tb1') === 0 || low.indexOf('bcrt1') === 0) {
+    return { ok: false, error: 'that is a testnet address. births are written to mainnet wallets — paste the address you will mint from (bc1…, 1… or 3…).' };
+  }
+  if (/^[13]/.test(addr)) return checkBase58(addr);
+  return { ok: false, error: 'that does not look like a bitcoin address. it should start with bc1, 1 or 3 — copy it again from your wallet.' };
+}
+/*__VALIDATE_END__*/
+
 /* ================= config & state ================= */
 /* two independent public sources for the same chain facts. the rule only
    reads hash + height, so either source answering gives the same satling. */
@@ -584,7 +864,7 @@ const SOURCES = [
 const FETCH_TIMEOUT_MS = 8000;
 const POLL_MS = 30000;
 const MINE_MS = 5200;
-const LS = { handle: 'sb.handle', births: 'sb.births', tip: 'sb.tip' };
+const LS = { handle: 'sb.handle', births: 'sb.births', tip: 'sb.tip', wallet: 'sb.wallet' };
 
 function $(id) { return document.getElementById(id); }
 function lsGet(k, d) {
@@ -606,7 +886,10 @@ function relTime(ts) {
 }
 
 let tip = lsGet(LS.tip, null);       /* {height, hash, timestamp, tx_count, nonce, difficulty, sourceName} */
-let births = lsGet(LS.births, []);   /* derive() output + {handle, bornAt, newBlockNote} */
+let births = lsGet(LS.births, []);   /* derive() output + {wallet, handle, submitted, bornAt, newBlockNote};
+                                        births from before wallet entry have no wallet field */
+let wallet = lsGet(LS.wallet, '') || '';  /* the attached bitcoin address; '' = none attached */
+let revealBirth = null;              /* the birth currently shown on the reveal card */
 let online = false;
 let mining = false;
 let miningBlock = null;
@@ -691,7 +974,7 @@ function renderNextRare() {
 
 /* ================= rendering: mine button ================= */
 function bornIn(height) {
-  return births.some(function (b) { return b.height === height; });
+  return births.some(function (b) { return b.height === height && (b.wallet || '') === wallet; });
 }
 function renderMineBtn() {
   const btn = $('mineBtn'), note = $('mineNote');
@@ -704,7 +987,13 @@ function renderMineBtn() {
   if (!tip) {
     btn.disabled = true;
     btn.textContent = online ? 'LOADING THE CHAIN…' : 'WAITING FOR THE CHAIN…';
-    note.textContent = 'one birth per person, per block. when the next block lands, a new birth opens.';
+    note.textContent = 'one birth per wallet, per block. when the next block lands, a new birth opens.';
+    return;
+  }
+  if (!wallet) {
+    btn.disabled = true;
+    btn.textContent = 'ATTACH YOUR WALLET FIRST';
+    note.textContent = 'births are written to a wallet, not a name — attach yours above and this block opens. one paste, kept only in this browser.';
     return;
   }
   if (bornIn(tip.height)) {
@@ -715,7 +1004,7 @@ function renderMineBtn() {
   }
   btn.disabled = false;
   btn.textContent = 'MINE THIS BLOCK';
-  note.textContent = 'one birth per person, per block. when the next block lands, a new birth opens.';
+  note.textContent = 'one birth per wallet, per block. when the next block lands, a new birth opens.';
 }
 
 /* ================= chain fetching: two sources, fast retries ================= */
@@ -819,7 +1108,7 @@ function retryNow() {
 
 /* ================= mining ================= */
 function startMine() {
-  if (!tip || mining || bornIn(tip.height)) return;
+  if (!tip || mining || !wallet || bornIn(tip.height)) return;
   mining = true;
   miningBlock = { height: tip.height, hash: tip.hash, timestamp: tip.timestamp, tx_count: tip.tx_count, nonce: tip.nonce, difficulty: tip.difficulty };
   newBlockDuringMining = false;
@@ -855,7 +1144,8 @@ function finishMine(block) {
     species: d.species, spark: d.spark, sparkSeed: d.sparkSeed,
     leadingZeros: d.leadingZeros, roundBlock: d.roundBlock, zeroRare: d.zeroRare,
     rareBlock: d.rareBlock, wlEligible: d.wlEligible,
-    handle: currentHandle(), bornAt: Date.now(), newBlockNote: newBlockDuringMining
+    wallet: wallet, handle: currentHandle(), submitted: false,
+    bornAt: Date.now(), newBlockNote: newBlockDuringMining
   };
   births.push(birth);
   lsSet(LS.births, births);
@@ -868,13 +1158,19 @@ function finishMine(block) {
 }
 
 /* ================= rendering: reveal ================= */
+function shortAddr(a) {
+  if (!a) return '';
+  return a.length > 10 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+}
+
 function shareText(b) {
   const sp = b.species.name.toLowerCase();
+  const rec = b.wallet ? ', recorded to ' + shortAddr(b.wallet) : '';
   if (b.wlEligible) {
     return 'my satling was born in block #' + b.height + ' — a ' + sp +
-      '. a rare birth, so it carries a guaranteed whitelist spot. births are written in the book. satlings.xyz/play';
+      '. a rare birth' + rec + ', so it carries a guaranteed whitelist spot. births are written in the book. satlings.xyz/play';
   }
-  return 'my satling was born in block #' + b.height + ' — a ' + sp +
+  return 'my satling was born in block #' + b.height + ' — a ' + sp + rec +
     '. births are written in the book. satlings.xyz/play';
 }
 function shareURL(b) {
@@ -909,54 +1205,170 @@ function deriveLines(b) {
       b.leadingZeros + ' <span>zero digits.</span></li>');
   }
   if (b.wlEligible) {
-    lines.push('<li>whitelist — <span>this birth carries</span> one guaranteed whitelist spot<span>, under the terms in the rules. one per person, claimed later by signed message.</span></li>');
+    lines.push('<li>whitelist — <span>this birth carries</span> one guaranteed whitelist spot' +
+      (b.wallet ? '<span>, recorded to</span> ' + shortAddr(b.wallet) : '<span> — but it was recorded before wallet entry, so no wallet holds it</span>') +
+      '<span>. one per wallet, claimed later by signed message.</span></li>');
   } else {
     lines.push('<li>whitelist — <span>no spot on this birth. spots ride on rare blocks and golden births.</span></li>');
   }
   return lines.join('');
 }
 
+/* ================= recording a whitelist spot ================= */
+function recordURL(b) {
+  const q = new URLSearchParams();
+  q.set(FORM_FIELDS.wallet, b.wallet || '');
+  q.set(FORM_FIELDS.block, String(b.height));
+  q.set(FORM_FIELDS.hash, b.hash);
+  q.set(FORM_FIELDS.species, b.species.name);
+  q.set(FORM_FIELDS.spark, b.spark);
+  q.set(FORM_FIELDS.roll, String(b.roll));
+  return FORM_URL + (FORM_URL.indexOf('?') === -1 ? '?' : '&') + 'usp=pp_url&' + q.toString();
+}
+
+function openRecord(b) {
+  if (!b || !b.wallet || !b.wlEligible) return;
+  window.open(recordURL(b), '_blank', 'noopener');
+  if (!b.submitted) {
+    b.submitted = true;
+    lsSet(LS.births, births);
+  }
+  if (revealBirth === b) updateRecordUI(b);
+  renderCollection();
+}
+
+function updateRecordUI(b) {
+  const btn = $('recordBtn'), note = $('recordNote');
+  if (b.submitted) {
+    btn.disabled = true;
+    btn.textContent = 'SPOT RECORDED';
+    note.textContent = 'marked as recorded on this device. the spot counts once the submitted record ' +
+      'is checked against the chain — the verifier below runs the same check.';
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'RECORD MY SPOT';
+    note.textContent = 'this birth carries a guaranteed whitelist spot, recorded to ' +
+      shortAddr(b.wallet) + '. a spot only enters the official record once you submit it — ' +
+      'the form opens with everything filled in.';
+  }
+}
+
 function renderReveal(b) {
+  revealBirth = b;
   const card = $('birthCard');
   card.classList.toggle('gold', !!b.golden);
   $('birthImg').src = b.species.img;
   $('birthImg').alt = 'a newborn ' + b.species.name.toLowerCase() + ' satling';
   $('birthSpecies').textContent = b.species.name.toUpperCase();
   let born = 'born in block #' + fmtNum(b.height);
-  if (b.handle) born += ' · recorded for @' + b.handle;
+  if (b.wallet) born += ' · recorded for ' + shortAddr(b.wallet);
+  else born += ' · recorded before wallet entry';
+  if (b.handle) born += ' · @' + b.handle;
   if (b.newBlockNote) born += ' · a new block landed while you mined — this birth stays with the block you started';
-  $('birthBorn').textContent = born;
+  const bornEl = $('birthBorn');
+  bornEl.textContent = born;
+  bornEl.title = b.wallet || '';
   $('birthBadges').innerHTML = badgesHTML(b,
     '<span class="badge plain">SPARK · ' + b.spark.toUpperCase() + '</span>');
   $('deriveList').innerHTML = deriveLines(b);
   $('birthHashLine').textContent = 'block hash — ' + b.hash;
   $('shareBtn').href = shareURL(b);
   $('explorerBtn').href = currentSource().explorer + b.hash;
+  const rr = $('recordRow');
+  if (b.wlEligible && b.wallet) {
+    rr.hidden = false;
+    updateRecordUI(b);
+  } else {
+    rr.hidden = true;
+  }
   $('reveal').classList.add('on');
   $('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ================= rendering: collection ================= */
+/* the book on screen belongs to the attached wallet. births made under
+   other wallets — and births from before wallet entry — live in their
+   own books and are only counted, not shown. */
+function bookBirths() {
+  if (wallet) return births.filter(function (b) { return b.wallet === wallet; });
+  return births.filter(function (b) { return !b.wallet; });
+}
+
+function spotRecordText(list) {
+  const lines = ['satling births — guaranteed whitelist spot record'];
+  list.forEach(function (b) {
+    lines.push('');
+    lines.push('wallet: ' + b.wallet);
+    lines.push('block: ' + b.height);
+    lines.push('hash: ' + b.hash);
+    lines.push('species: ' + b.species.name);
+    lines.push('spark: ' + b.spark);
+    lines.push('roll: ' + b.roll);
+  });
+  return lines.join('\n');
+}
+
+function renderWl(book) {
+  const box = $('wlBox');
+  const elig = book.filter(function (b) { return b.wlEligible; });
+  if (!elig.length) { box.hidden = true; return; }
+  box.hidden = false;
+  $('wlIntro').textContent = wallet
+    ? 'a spot only enters the official record once you submit it. every record is checked ' +
+      'against the public chain before it counts — a fake record fails the same derivation ' +
+      'anyone can run in the verifier below.'
+    : 'these births carry spots, but they were recorded before wallet entry — no wallet is ' +
+      'attached to them, so they cannot be submitted or claimed.';
+  $('wlList').innerHTML = elig.map(function (b) {
+    const st = !b.wallet
+      ? 'recorded before wallet entry'
+      : b.submitted
+        ? 'recorded — submitted for the official record'
+        : 'not yet recorded';
+    const btn = (b.wallet && !b.submitted)
+      ? '<button class="mini-btn" type="button" data-record="' + b.height + ':' + b.bornAt + '">record my spot</button>'
+      : '';
+    return '<div class="wl-row"><span>block #' + fmtNum(b.height) + ' · ' +
+      b.species.name.toLowerCase() + ' · spark ' + b.spark + ' — ' + st + '</span>' + btn + '</div>';
+  }).join('');
+  $('copySpotBtn').hidden = !wallet;
+  $('copySpotNote').textContent = '';
+}
+
 function renderCollection() {
   const grid = $('collectionGrid'), empty = $('collectionEmpty'), count = $('countLine');
-  const sorted = births.slice().sort(function (a, b) {
+  const book = bookBirths();
+  const sorted = book.slice().sort(function (a, b) {
     return (b.height - a.height) || (b.bornAt - a.bornAt);
   });
-  if (births.length === 0) {
+  renderWl(book);
+  const others = births.length - book.length;
+  $('otherBookNote').innerHTML = others > 0
+    ? '<b>' + others + '</b> more ' + (others === 1 ? 'birth' : 'births') +
+      ' on this device live in other books — other wallets, or before wallet entry — and are not shown here.'
+    : '';
+  if (book.length === 0) {
     count.textContent = '';
+    empty.textContent = wallet
+      ? 'no births under this wallet yet. mine the live block above — the first page of its book is waiting.'
+      : 'no births yet. attach your wallet and mine the live block above — the first page of your book is waiting.';
     empty.style.display = 'block';
     grid.innerHTML = '';
     return;
   }
   empty.style.display = 'none';
-  const wl = births.filter(function (b) { return b.wlEligible; }).length;
-  count.innerHTML = '<b>' + births.length + '</b> ' + (births.length === 1 ? 'birth' : 'births') +
-    ' in your book' + (wl ? ' · <b>' + wl + '</b> carrying a guaranteed whitelist spot' : '');
+  const wl = book.filter(function (b) { return b.wlEligible; }).length;
+  count.innerHTML = '<b>' + book.length + '</b> ' + (book.length === 1 ? 'birth' : 'births') +
+    ' in this book' + (wl ? ' · <b>' + wl + '</b> carrying a guaranteed whitelist spot' : '');
   grid.innerHTML = sorted.map(function (b) {
     return '<div class="cell' + (b.golden ? ' gold' : '') + '">' +
       '<img class="px" src="' + b.species.img + '" alt="' + b.species.name.toLowerCase() + ' satling" width="768" height="768" />' +
       '<p class="sp">' + b.species.name.toUpperCase() + '</p>' +
       '<p class="bl">block #' + fmtNum(b.height) + ' · spark ' + b.spark + '</p>' +
+      '<p class="wl">' + (b.wallet
+        ? 'recorded for ' + shortAddr(b.wallet) +
+          (b.wlEligible ? (b.submitted ? ' · spot recorded' : ' · spot not yet recorded') : '')
+        : 'recorded before wallet entry') + '</p>' +
       '<div class="badges">' + badgesHTML(b) + '</div>' +
       '<button class="share" type="button" data-key="' + b.height + ':' + b.bornAt + '">share on x</button>' +
       '</div>';
@@ -1033,12 +1445,82 @@ function currentHandle() {
   return (lsGet(LS.handle, '') || '').replace(/^@+/, '').trim();
 }
 
+/* ================= wallet ================= */
+function renderWallet() {
+  const attached = !!wallet;
+  $('walletForm').hidden = attached;
+  $('walletAttached').hidden = !attached;
+  if (attached) {
+    const el = $('walletAddrShort');
+    el.textContent = shortAddr(wallet);
+    el.title = wallet;
+  }
+}
+
+function attachWallet() {
+  const input = $('walletInput'), err = $('walletError');
+  const res = validateAddress(input.value);
+  if (!res.ok) {
+    err.textContent = res.error;
+    err.hidden = false;
+    return;
+  }
+  err.hidden = true;
+  wallet = res.address;
+  lsSet(LS.wallet, wallet);
+  input.value = '';
+  renderWallet();
+  renderMineBtn();
+  renderCollection();
+}
+
+function copySpotRecord() {
+  const note = $('copySpotNote');
+  const elig = bookBirths().filter(function (b) { return b.wlEligible && b.wallet; });
+  if (!elig.length) return;
+  const text = spotRecordText(elig);
+  function done(ok) {
+    note.textContent = ok
+      ? 'copied. keep it somewhere safe — it is the record of your spot, and it can be checked against the chain by anyone.'
+      : 'copy failed — your browser blocked it. the record is: ' + text;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+  } else { done(false); }
+}
+
 /* ================= wiring ================= */
 function init() {
   const input = $('handleInput');
   input.value = lsGet(LS.handle, '');
   input.addEventListener('input', function () {
     lsSet(LS.handle, input.value.replace(/^@+/, '').trim());
+  });
+  $('attachBtn').addEventListener('click', attachWallet);
+  $('walletInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') attachWallet();
+  });
+  $('walletInput').addEventListener('input', function () {
+    $('walletError').hidden = true;
+  });
+  $('changeWalletBtn').addEventListener('click', function () {
+    $('walletAttached').hidden = true;
+    $('walletForm').hidden = false;
+    $('walletError').hidden = true;
+    $('walletInput').focus();
+  });
+  $('recordBtn').addEventListener('click', function () {
+    if (revealBirth) openRecord(revealBirth);
+  });
+  $('copySpotBtn').addEventListener('click', copySpotRecord);
+  $('wlList').addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.dataset || !t.dataset.record) return;
+    const parts = t.dataset.record.split(':');
+    const b = births.find(function (x) {
+      return String(x.height) === parts[0] && String(x.bornAt) === parts[1];
+    });
+    if (b) openRecord(b);
   });
   $('mineBtn').addEventListener('click', startMine);
   $('retryBtn').addEventListener('click', retryNow);
@@ -1067,6 +1549,7 @@ function init() {
     if (b) window.open(shareURL(b), '_blank', 'noopener');
   });
 
+  renderWallet();
   renderTip();          /* instant from cache when we have one */
   renderCollection();
   refresh();
