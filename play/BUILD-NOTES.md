@@ -143,3 +143,67 @@ Other validation:
    backend, and the page copy says exactly that. WL claiming by signed
    message is a pre-mint step that does not exist yet — the rules describe
    it as a future claim step, nothing on the page pretends otherwise.
+
+## Addendum — dual-source fetch layer (28 Nov 2026, post-launch fix)
+
+**Problem:** mempool.space was the page's only data source and it
+intermittently failed to answer — a clean test browser hit "the chain is
+not answering right now" on first load (recovered on the 30 s retry), and
+the owner's phone on an Indonesian mobile network stayed stuck on
+"WAITING FOR THE CHAIN…" for minutes. Both APIs answer fine from
+servers; the failure is in the path, so the fix is a resilient fetch
+layer, not a tweak. Game logic, derivation, design and copy tone are
+unchanged.
+
+**What changed (fetch/state layer only):**
+
+- **Dual-source failover** — `SOURCES`: mempool.space primary,
+  blockstream.info fallback. Every chain read goes through
+  `fetchChain(path, json)`, which tries the source that answered last
+  first, then the other, and only fails if both fail. Endpoints used on
+  both: `/blocks/tip/hash`, `/block/<hash>`, `/block-height/<height>`.
+  `normBlock()` pins the internal block shape
+  (`height, hash, timestamp, tx_count, nonce, difficulty`).
+- **Timeouts** — every fetch runs under an `AbortController` at 8 s, so a
+  hanging source fails over instead of stalling the page.
+- **Retry cadence** — on failure the page retries after ~4 s, then
+  ~10 s, then the existing 30 s poll carries it. Every attempt, poll
+  included, tries both sources before any error state is shown. A
+  re-entry guard keeps overlapping refreshes from stacking.
+- **Manual retry** — whenever the page is offline, a "tap to retry now"
+  button appears under the status note and forces an immediate
+  dual-source attempt (also resetting the fast-retry cadence). The
+  no-chain note now reads: "the chain is not answering right now." with
+  "two independent sources were tried — mempool.space and
+  blockstream.info. this page keeps retrying on its own."
+- **Source transparency** — the live block panel has a `source` row
+  naming the source that produced the displayed block (persisted with
+  the cached tip). The reveal card's VIEW BLOCK link and the verifier's
+  result note point at the answering source's explorer
+  (`mempool.space/block/…` or `blockstream.info/block/…`).
+
+**Cross-source verification (live, 28 Nov 2026):**
+
+- Both APIs returned identical tip height (977,932) and identical tip
+  hash at check time.
+- Block JSON key sets are identical on both sources, and the fields the
+  page uses (`id, height, timestamp, tx_count, nonce, difficulty`) held
+  identical values for the same block.
+- **Derivation agreement, one real block per source** — block 977,000
+  was fetched independently from each source (`/block-height/977000` →
+  `/block/<hash>`): identical hash
+  (`00000000000000000001d9ed…b085da`), identical normalized block, and
+  the page's extracted `derive()` produced byte-identical output on
+  both: **Slime, roll 594, run 1, golden no, spark bright, leading
+  zeros 19, rare (round block), whitelist-eligible yes** — matching the
+  977,000 row in the original test table above.
+- Failover harness (page's own fetch-layer code extracted and run in
+  Node with a stubbed `fetch`): mempool rejecting → blockstream answers,
+  last-good-source index updates so the healthy source is tried first;
+  both rejecting → `fetchChain` throws, which is what `refresh()` catches
+  to drive the retry cadence.
+- `node --check` passes on the updated script; page + assets serve 200
+  locally; all 49 JS-referenced element IDs exist in the markup (47
+  before, + `blockSource` and `retryBtn`).
+
+Not deployed by this change — the parent agent reviews and pushes.

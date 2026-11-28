@@ -126,6 +126,7 @@
   .mini-btn:hover{ color:var(--accent); border-color:var(--accent); }
   .net-note{ color:var(--dim); font-size:13px; margin:14px 0 0; }
   .net-note.warn{ color:#d98a4b; }
+  #retryBtn{ margin:12px 0 0; }
 
   .badge{
     display:inline-block;
@@ -344,8 +345,11 @@
         <dd id="blockTx">—</dd>
         <dt>leading zeros</dt>
         <dd id="blockZeros">—</dd>
+        <dt>source</dt>
+        <dd id="blockSource">—</dd>
       </dl>
       <p class="net-note" id="netNote">a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.</p>
+      <button class="mini-btn" id="retryBtn" type="button" hidden>tap to retry now</button>
 
       <div style="border-top:1px solid var(--line); margin-top:22px; padding-top:22px;">
         <div class="handle-row">
@@ -506,7 +510,10 @@
 /* ================= Satling Births =================
    The rule is fixed and public (see the RULES section):
    a satling is derived deterministically from a bitcoin block hash.
-   No server, no libraries — chain data comes from mempool.space only. */
+   No server, no libraries — chain data comes from two independent public
+   sources (mempool.space, blockstream.info as fallback). The derivation
+   only reads the block hash + height, so the answer is identical no
+   matter which source answered. */
 
 /*__DERIVE_START__*/
 const RARE_ZERO_THRESHOLD = 22; /* leading zero hex digits that make a block hash-rare */
@@ -568,7 +575,13 @@ function derive(height, hash) {
 /*__DERIVE_END__*/
 
 /* ================= config & state ================= */
-const API = 'https://mempool.space/api';
+/* two independent public sources for the same chain facts. the rule only
+   reads hash + height, so either source answering gives the same satling. */
+const SOURCES = [
+  { name: 'mempool.space',    base: 'https://mempool.space/api',    explorer: 'https://mempool.space/block/' },
+  { name: 'blockstream.info', base: 'https://blockstream.info/api', explorer: 'https://blockstream.info/block/' }
+];
+const FETCH_TIMEOUT_MS = 8000;
 const POLL_MS = 30000;
 const MINE_MS = 5200;
 const LS = { handle: 'sb.handle', births: 'sb.births', tip: 'sb.tip' };
@@ -592,12 +605,16 @@ function relTime(ts) {
   return Math.floor(h / 24) + ' d ago';
 }
 
-let tip = lsGet(LS.tip, null);       /* {height, hash, timestamp, tx_count, nonce, difficulty} */
+let tip = lsGet(LS.tip, null);       /* {height, hash, timestamp, tx_count, nonce, difficulty, sourceName} */
 let births = lsGet(LS.births, []);   /* derive() output + {handle, bornAt, newBlockNote} */
 let online = false;
 let mining = false;
 let miningBlock = null;
 let newBlockDuringMining = false;
+let srcIdx = 0;          /* index of the source that answered last — tried first */
+let failStreak = 0;      /* consecutive failed refreshes; drives the fast-retry cadence */
+let retryTimer = null;   /* pending fast-retry timeout, if any */
+let refreshing = false;  /* re-entry guard for refresh() */
 
 /* ================= rendering: live block ================= */
 function badgesHTML(b, extra) {
@@ -612,16 +629,23 @@ function badgesHTML(b, extra) {
 function renderTip() {
   const dot = $('liveDot'), note = $('netNote');
   dot.classList.toggle('off', !online);
+  $('retryBtn').hidden = online;
   if (!tip) {
     $('blockHeight').textContent = '— — —';
-    $('blockHash').textContent = online ? 'fetching the chain…' : 'the chain is not answering right now — this page retries every 30 seconds.';
+    $('blockHash').textContent = online ? 'fetching the chain…' : 'the chain is not answering right now.';
     $('blockTime').textContent = '—';
     $('blockTx').textContent = '—';
     $('blockZeros').textContent = '—';
+    $('blockSource').textContent = '—';
     $('copyHash').hidden = true;
     $('rareSlot').innerHTML = '';
-    note.textContent = 'a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.';
-    note.classList.remove('warn');
+    if (online) {
+      note.textContent = 'a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.';
+      note.classList.remove('warn');
+    } else {
+      note.textContent = 'two independent sources were tried — mempool.space and blockstream.info. this page keeps retrying on its own.';
+      note.classList.add('warn');
+    }
     renderMineBtn();
     return;
   }
@@ -634,6 +658,7 @@ function renderTip() {
   $('blockZeros').textContent = d.leadingZeros + (d.zeroRare
     ? ' — 22 or more makes a block rare. this one counts.'
     : ' — ordinary blocks open with 19–20');
+  $('blockSource').textContent = tip.sourceName || '—';
   let badges = '';
   if (d.golden) badges += '<span class="badge gold">A GOLDEN IS BORN IN THIS BLOCK</span> ';
   if (d.rareBlock) badges += '<span class="badge">RARE BLOCK</span> ';
@@ -643,7 +668,7 @@ function renderTip() {
     note.textContent = 'a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.';
     note.classList.remove('warn');
   } else {
-    note.textContent = 'connection hiccup — showing the last block we saw. retrying every 30 seconds.';
+    note.textContent = 'connection hiccup — showing the last block we saw. this page keeps retrying on its own.';
     note.classList.add('warn');
   }
   renderNextRare();
@@ -693,25 +718,103 @@ function renderMineBtn() {
   note.textContent = 'one birth per person, per block. when the next block lands, a new birth opens.';
 }
 
-/* ================= chain polling ================= */
+/* ================= chain fetching: two sources, fast retries ================= */
+function fetchTimeout(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(function () { ctl.abort(); }, FETCH_TIMEOUT_MS);
+  return fetch(url, { signal: ctl.signal }).then(function (r) {
+    clearTimeout(t);
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r;
+  }, function (e) { clearTimeout(t); throw e; });
+}
+
+/* try the source that answered last first, then the other one, so a single
+   sick source never stalls the page. resolves { data, source }; data is
+   trimmed text or parsed JSON, per `json`. throws only if both fail. */
+async function fetchChain(path, json) {
+  const order = [srcIdx, 1 - srcIdx];
+  let lastErr = null;
+  for (let k = 0; k < order.length; k++) {
+    const src = SOURCES[order[k]];
+    try {
+      const r = await fetchTimeout(src.base + path);
+      const data = json ? await r.json() : (await r.text()).trim();
+      srcIdx = order[k];
+      return { data: data, source: src };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('no source answered');
+}
+
+/* both sources return the fields this page uses under the same names
+   (id, height, timestamp, tx_count, nonce, difficulty — verified live).
+   this pins the internal shape so nothing downstream cares who answered. */
+function normBlock(blk, hash) {
+  return {
+    height: blk.height,
+    hash: String(blk.id || hash).toLowerCase(),
+    timestamp: blk.timestamp,
+    tx_count: blk.tx_count,
+    nonce: blk.nonce,
+    difficulty: blk.difficulty
+  };
+}
+
+function currentSource() {
+  if (tip && tip.sourceName) {
+    for (let i = 0; i < SOURCES.length; i++) {
+      if (SOURCES[i].name === tip.sourceName) return SOURCES[i];
+    }
+  }
+  return SOURCES[0];
+}
+
+function noteSuccess() {
+  online = true;
+  failStreak = 0;
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+}
+
 async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
   try {
-    const h = (await (await fetch(API + '/blocks/tip/hash')).text()).trim();
+    const t = await fetchChain('/blocks/tip/hash', false);
+    const h = t.data;
     if (!/^[0-9a-f]{64}$/.test(h)) throw new Error('bad tip hash');
-    if (tip && h === tip.hash) { online = true; renderTip(); return; }
-    const blk = await (await fetch(API + '/block/' + h)).json();
+    if (tip && h === tip.hash) {
+      tip.sourceName = t.source.name;
+      noteSuccess();
+      renderTip();
+      return;
+    }
+    const b = await fetchChain('/block/' + h, true);
+    const blk = normBlock(b.data, h);
+    if (typeof blk.height !== 'number') throw new Error('bad block');
+    blk.sourceName = b.source.name;
     if (mining && miningBlock && blk.height !== miningBlock.height) newBlockDuringMining = true;
-    tip = {
-      height: blk.height, hash: h, timestamp: blk.timestamp,
-      tx_count: blk.tx_count, nonce: blk.nonce, difficulty: blk.difficulty
-    };
+    tip = blk;
     lsSet(LS.tip, tip);
-    online = true;
+    noteSuccess();
     renderTip();
   } catch (e) {
     online = false;
+    failStreak++;
     renderTip();
+    /* an outage retries fast at first — ~4 s, then ~10 s — before the
+       regular 30 s poll takes over. each attempt tries both sources. */
+    if (failStreak === 1) retryTimer = setTimeout(refresh, 4000);
+    else if (failStreak === 2) retryTimer = setTimeout(refresh, 10000);
+  } finally {
+    refreshing = false;
   }
+}
+
+function retryNow() {
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  failStreak = 0;
+  refresh();
 }
 
 /* ================= mining ================= */
@@ -828,7 +931,7 @@ function renderReveal(b) {
   $('deriveList').innerHTML = deriveLines(b);
   $('birthHashLine').textContent = 'block hash — ' + b.hash;
   $('shareBtn').href = shareURL(b);
-  $('explorerBtn').href = 'https://mempool.space/block/' + b.hash;
+  $('explorerBtn').href = currentSource().explorer + b.hash;
   $('reveal').classList.add('on');
   $('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -884,11 +987,12 @@ async function verify() {
   msg.textContent = 'fetching that block from the chain…';
   try {
     if (hash === null) {
-      const t = (await (await fetch(API + '/block-height/' + height)).text()).trim();
-      if (!/^[0-9a-f]{64}$/.test(t)) throw new Error('height not found');
-      hash = t;
+      const hr = await fetchChain('/block-height/' + height, false);
+      if (!/^[0-9a-f]{64}$/.test(hr.data)) throw new Error('height not found');
+      hash = hr.data;
     }
-    const blk = await (await fetch(API + '/block/' + hash)).json();
+    const rb = await fetchChain('/block/' + hash, true);
+    const blk = rb.data;
     if (!blk || typeof blk.height !== 'number') throw new Error('block not found');
     height = blk.height;
     const d = derive(height, hash);
@@ -913,7 +1017,8 @@ async function verify() {
       note = 'roll ' + d.roll + ' falls in the ' + sp.name.toLowerCase() + ' range (' + sp.lo + '–' + sp.hi + '), ' +
         'and no golden pattern fired. run the same rule on this hash anywhere — you will land on the same satling.';
     }
-    note += ' full hash: ' + hash + ' · see it on mempool.space/block/' + hash;
+    note += ' full hash: ' + hash + ' · fetched via ' + rb.source.name +
+      ' — see the block at ' + rb.source.explorer + hash;
     $('vNote').textContent = note;
     res.hidden = false;
     msg.textContent = 'block fetched and the rule ran on it, exactly as written in the rules. compare for yourself.';
@@ -936,6 +1041,7 @@ function init() {
     lsSet(LS.handle, input.value.replace(/^@+/, '').trim());
   });
   $('mineBtn').addEventListener('click', startMine);
+  $('retryBtn').addEventListener('click', retryNow);
   $('copyHash').addEventListener('click', function () {
     if (!tip) return;
     const btn = $('copyHash');
