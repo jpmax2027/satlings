@@ -267,7 +267,7 @@
     </div>
     <p class="live-badge" id="liveBadge"></p>
     <p class="live-note">every block births exactly one satling. the hash decides which.</p>
-    <a class="play-btn" href="https://satlings.xyz/play">PLAY IT \u2192</a>
+    <a class="play-btn" href="https://satlings.xyz/play">PLAY IT &rarr;</a>
   </div>
 </div>
 
@@ -391,7 +391,7 @@
 
 <footer>
   <div class="foot-inner">
-    <a class="x" href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a><span class="foot-sep" aria-hidden="true">\u00b7</span><a class="x" href="https://github.com/jpmax2027/satlings" target="_blank" rel="noopener">GITHUB</a>
+    <a class="x" href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a><span class="foot-sep" aria-hidden="true">&middot;</span><a class="x" href="https://github.com/jpmax2027/satlings" target="_blank" rel="noopener">GITHUB</a>
     <p class="noborders">satlings live inside satoshis — no borders.</p>
   </div>
 </footer>
@@ -528,7 +528,7 @@ async function refreshLive() {
     img.hidden = false;
     $('livePanel').classList.toggle('gold', !!d.golden);
     $('liveStatus').hidden = true;
-    $('liveSpecies').textContent = d.species.name.toUpperCase() + ' \u00b7 spark ' + d.spark;
+    $('liveSpecies').textContent = d.species.name.toUpperCase() + ' &middot; spark ' + d.spark;
     $('liveBlock').textContent = 'born in block #' + fmtNum(blk.height);
     $('liveHash').textContent = truncHash(hash);
     const badge = $('liveBadge');
