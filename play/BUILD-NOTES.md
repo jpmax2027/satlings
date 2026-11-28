@@ -314,3 +314,79 @@ wallets that earn guaranteed whitelist spots are recorded from birth.
 
 Not deployed by this change — the parent agent reviews, patches
 `FORM_URL`/`FORM_FIELDS` with the real form, and pushes.
+
+## Addendum — spot-banked retirement: banking a spot ends the hunt (28 Nov 2026)
+
+**Owner decision (Raymond, 28 Nov 20:39 WIB, "biar menarik"):** once a
+wallet has earned a guaranteed whitelist spot, that wallet can no longer
+mine — its hunt is complete. A scarcity/tension rule: the hunt for a
+spot is one-shot per wallet.
+
+**What changed (state/render layer + one rules bullet; derivation and
+eligibility logic untouched):**
+
+- **`bankedBirth()` helper.** A wallet is spot-banked when its own book
+  (births with `wallet === attached wallet`) contains any birth with
+  `wlEligible === true` — the existing flag, set at birth from the
+  unchanged rule (rare height multiple of 1,000, hash-rare ≥22 leading
+  zeros, or golden). Returns the earliest such birth (by height, then
+  bornAt) or null. Legacy pre-wallet births carry no `wallet` field, so
+  they never bank — and never lock — anything.
+- **Locked mine button.** `renderMineBtn()` gains a banked branch,
+  checked after the born-in-this-block branch: button disabled, label
+  **"SPOT BANKED — HUNT COMPLETE"**, and the mine note reads exactly
+  "this wallet banked a guaranteed whitelist spot in block #<height of
+  the earliest eligible birth>. its hunt is complete." Because the
+  branch lives in `renderMineBtn()`, the lock applies on every path
+  that re-renders it: page load with a stored banked wallet, attaching
+  a banked wallet, switching wallets (fresh wallet re-enables, banked
+  wallet re-locks), and — critically — the next block landing after an
+  eligible birth: the birth block itself still shows "ALREADY BORN IN
+  THIS BLOCK" (its note now adds "— and it banked this wallet a
+  guaranteed whitelist spot. its hunt is complete." instead of
+  promising a new birth), and from the following block on the button
+  shows the locked state rather than re-enabling. `startMine()` also
+  early-returns when banked, as a second guard behind the disabled
+  button.
+- **What keeps working while locked** (all verified in tests):
+  recording the spot — both the reveal card's RECORD MY SPOT and the
+  Book's GUARANTEED WHITELIST SPOTS rows — the copy-my-spot-record
+  button, the verifier, the Book/collection rendering, and attaching a
+  different wallet (existing "separate book" warning unchanged; the
+  fresh wallet mines normally).
+- **Copy.** The guaranteed-whitelist-spot terms bullet that read "one
+  guaranteed whitelist spot per wallet, no matter how many rare births
+  it collects" now reads: "one guaranteed whitelist spot per wallet.
+  the first rare or golden birth banks it — and banking it ends that
+  wallet's hunt: from then on, the wallet mines no more. it can still
+  record its spot and read its book, and a different wallet starts a
+  fresh hunt." The exact phrase "guaranteed whitelist spot" is kept;
+  no other copy changed (the WL box intro and Book prose made no
+  continued-mining promise).
+
+**Validation (28 Nov 2026):**
+
+- `node --check` passes on the extracted script; page + assets serve
+  200 locally; all 65 JS-referenced element IDs exist in the markup
+  (no new elements — the lock reuses `mineBtn`/`mineNote`).
+- **Derivation untouched.** Same live-fetched 977,000 hash through the
+  extracted `derive()`: Slime, roll 594, spark bright, WL-eligible —
+  identical to the original test table.
+- **DOM test (Node vm + stub DOM/fetch, 43/43 pass)** covering:
+  banked wallet seeded before load → mine disabled, exact lock label
+  and lock line naming block #977,000, `startMine()` guard creates no
+  birth, WL box visible; live flow — mine the real 977,000 (stubbed
+  chain) → WL-eligible birth, button shows ALREADY BORN with the
+  hunt-complete note, RECORD MY SPOT opens the live form pre-filled
+  exactly once and flips to SPOT RECORDED, then the tip advances to
+  977,001 → button shows SPOT BANKED — HUNT COMPLETE with the lock
+  line still naming #977,000, verifier and Book still work; a banked
+  wallet with an unsubmitted birth records + copies its spot record
+  from the Book while locked and stays locked; switching to a fresh
+  wallet re-enables MINE (and switching back re-locks); a wallet with
+  only non-eligible births is unaffected; a legacy WL-eligible birth
+  (no wallet) locks nothing — the attach gate shows first, and a fresh
+  wallet attached afterwards mines normally.
+
+Not deployed by this change — the parent agent reviews, deploys, and
+live-tests.

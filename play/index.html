@@ -537,7 +537,7 @@
     </ul>
     <p><strong>the guaranteed whitelist spot — terms</strong></p>
     <ul>
-      <li>one guaranteed whitelist spot per wallet, no matter how many rare births it collects.</li>
+      <li>one guaranteed whitelist spot per wallet. the first rare or golden birth banks it — and banking it ends that wallet's hunt: from then on, the wallet mines no more. it can still record its spot and read its book, and a different wallet starts a fresh hunt.</li>
       <li>a spot only enters the official record once you submit it — the record button appears with the birth, and the form opens with everything filled in. every submitted record is checked against the public chain before it counts: a record that fails the same derivation anyone can run in the verifier below does not count.</li>
       <li>the spot is claimed before the mint by signing a message with that same wallet. signing is free and moves nothing.</li>
       <li>the mint itself stays what it has always been: free, one per wallet.</li>
@@ -976,6 +976,18 @@ function renderNextRare() {
 function bornIn(height) {
   return births.some(function (b) { return b.height === height && (b.wallet || '') === wallet; });
 }
+
+/* a wallet is spot-banked once any of its births carries a guaranteed
+   whitelist spot. banking the spot ends that wallet's hunt: it mines no
+   more (it can still record the spot and read its book). legacy births
+   carry no wallet, so they never bank — and never lock — anything. */
+function bankedBirth() {
+  if (!wallet) return null;
+  const elig = births.filter(function (b) { return b.wallet === wallet && b.wlEligible; });
+  if (!elig.length) return null;
+  elig.sort(function (a, b) { return (a.height - b.height) || (a.bornAt - b.bornAt); });
+  return elig[0];
+}
 function renderMineBtn() {
   const btn = $('mineBtn'), note = $('mineNote');
   if (mining) {
@@ -999,7 +1011,17 @@ function renderMineBtn() {
   if (bornIn(tip.height)) {
     btn.disabled = true;
     btn.textContent = 'ALREADY BORN IN THIS BLOCK';
-    note.textContent = 'your satling from block #' + fmtNum(tip.height) + ' is in your book below. a new birth opens when the next block lands.';
+    note.textContent = bankedBirth()
+      ? 'your satling from block #' + fmtNum(tip.height) + ' is in your book below — and it banked this wallet a guaranteed whitelist spot. its hunt is complete.'
+      : 'your satling from block #' + fmtNum(tip.height) + ' is in your book below. a new birth opens when the next block lands.';
+    return;
+  }
+  const banked = bankedBirth();
+  if (banked) {
+    btn.disabled = true;
+    btn.textContent = 'SPOT BANKED — HUNT COMPLETE';
+    note.textContent = 'this wallet banked a guaranteed whitelist spot in block #' +
+      fmtNum(banked.height) + '. its hunt is complete.';
     return;
   }
   btn.disabled = false;
@@ -1108,7 +1130,7 @@ function retryNow() {
 
 /* ================= mining ================= */
 function startMine() {
-  if (!tip || mining || !wallet || bornIn(tip.height)) return;
+  if (!tip || mining || !wallet || bornIn(tip.height) || bankedBirth()) return;
   mining = true;
   miningBlock = { height: tip.height, hash: tip.hash, timestamp: tip.timestamp, tx_count: tip.tx_count, nonce: tip.nonce, difficulty: tip.difficulty };
   newBlockDuringMining = false;
