@@ -125,6 +125,80 @@
   }
   .close p{ margin:0; color:var(--ink); }
 
+  /* ---------- live from the chain ---------- */
+  [hidden]{ display:none !important; }
+  .live{
+    max-width:600px;
+    margin:0 auto;
+    padding:clamp(56px, 9vw, 84px) 22px 0;
+  }
+  .live-panel{
+    border:1px solid var(--line);
+    padding:26px 24px 24px;
+  }
+  .live h2{
+    font-family:"Press Start 2P", monospace;
+    font-size:13px; line-height:1.8;
+    color:var(--accent); letter-spacing:1px;
+    margin:0 0 20px; text-align:center;
+  }
+  .live-body{ display:flex; gap:20px; align-items:center; }
+  .live-body img{ width:120px; height:120px; flex:none; background:#171410; }
+  .live-data{ flex:1; min-width:0; font-size:15px; line-height:1.8; }
+  .live-data p{ margin:0 0 4px; }
+  .live-data .sp{
+    font-family:"Press Start 2P", monospace;
+    font-size:13px; line-height:1.7;
+    margin-bottom:8px;
+  }
+  .live-panel.gold .live-data .sp{ color:#e8c33a; }
+  .live-data .hash{ word-break:break-all; color:var(--dim); font-size:13px; }
+  .live-status{ color:var(--dim); margin:0; }
+  .live-badge{
+    display:none;
+    margin:16px 0 0; padding:10px 12px;
+    border:1px solid var(--accent); color:var(--accent);
+    font-size:14px; line-height:1.7; text-align:center;
+  }
+  .live-badge.on{ display:block; }
+  .live-badge.gold{ border-color:#e8c33a; color:#e8c33a; }
+  .live-note{ color:var(--dim); font-size:15px; text-align:center; margin:18px 0 0; }
+  .play-btn{
+    display:block; margin:20px auto 0; max-width:320px;
+    background:var(--accent); color:#0a0a0a;
+    font-family:"Press Start 2P", monospace; font-size:13px;
+    text-align:center; text-decoration:none;
+    padding:16px 18px; line-height:1.6;
+  }
+  .play-btn:hover{ text-decoration:underline; }
+
+  /* ---------- how it works ---------- */
+  .steps{
+    max-width:600px;
+    margin:0 auto;
+    padding:clamp(48px, 8vw, 72px) 22px 0;
+  }
+  .steps ol{
+    list-style:none; margin:0; padding:0;
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:18px;
+  }
+  .steps li{ border-top:1px solid var(--line); padding-top:16px; font-size:15px; line-height:1.8; }
+  .steps .sn{
+    font-family:"Press Start 2P", monospace;
+    font-size:15px; color:var(--accent);
+    display:block; margin-bottom:10px;
+  }
+  .steps p{ margin:0; }
+  .steps .dim{ color:var(--dim); }
+
+  .foot-sep{ color:var(--dim); margin:0 10px; font-size:12px; }
+
+  @media (max-width: 640px){
+    .live-body{ flex-direction:column; }
+    .live-data{ text-align:center; }
+    .steps ol{ grid-template-columns:1fr; }
+  }
+
   /* ---------- footer ---------- */
   footer{
     max-width:600px;
@@ -177,6 +251,43 @@
   <h1>SATLINGS</h1>
   <p>born inside a satoshi. awakened by <span class="rgb">rgb</span>.</p>
 </header>
+
+<!-- LIVE FROM THE CHAIN -->
+<div class="live">
+  <div class="live-panel" id="livePanel">
+    <h2>LIVE FROM THE CHAIN</h2>
+    <div class="live-body">
+      <img class="px" id="liveImg" src="" alt="" width="768" height="768" hidden />
+      <div class="live-data">
+        <p class="live-status" id="liveStatus">reading the chain\u2026</p>
+        <p class="sp" id="liveSpecies"></p>
+        <p id="liveBlock"></p>
+        <p class="hash" id="liveHash"></p>
+      </div>
+    </div>
+    <p class="live-badge" id="liveBadge"></p>
+    <p class="live-note">every block births exactly one satling. the hash decides which.</p>
+    <a class="play-btn" href="https://satlings.xyz/play">PLAY IT \u2192</a>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="steps">
+  <ol>
+    <li>
+      <span class="sn">1</span>
+      <p>paste your bitcoin wallet. <span class="dim">no connect, no transaction \u2014 just the address.</span></p>
+    </li>
+    <li>
+      <span class="sn">2</span>
+      <p>mine the live block. <span class="dim">a new one lands roughly every ten minutes.</span></p>
+    </li>
+    <li>
+      <span class="sn">3</span>
+      <p>the hash picks your satling. <span class="dim">births on rare blocks carry a guaranteed whitelist spot.</span></p>
+    </li>
+  </ol>
+</div>
 
 <main>
 
@@ -280,10 +391,166 @@
 
 <footer>
   <div class="foot-inner">
-    <a class="x" href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a>
+    <a class="x" href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a><span class="foot-sep" aria-hidden="true">\u00b7</span><a class="x" href="https://github.com/jpmax2027/satlings" target="_blank" rel="noopener">GITHUB</a>
     <p class="noborders">satlings live inside satoshis — no borders.</p>
   </div>
 </footer>
+
+
+<script>
+'use strict';
+/* ================= Satling Births — the rule =================
+   ported verbatim from satlings.xyz/play (the block between the
+   DERIVE markers is byte-identical to the game page's). a satling is
+   derived deterministically from a bitcoin block hash; chain data
+   comes from two independent public sources (mempool.space,
+   blockstream.info as fallback), exactly as on the game page. */
+
+/*__DERIVE_START__*/
+const RARE_ZERO_THRESHOLD = 22; /* leading zero hex digits that make a block hash-rare */
+const GOLDEN_RUN = 4;           /* zero-run in the last 40 hash digits that triggers a golden birth */
+const GOLDEN_TAIL = 40;
+
+const SPECIES_TABLE = [
+  { id: 'magma',   name: 'Magma',   img: 'assets/magma.png',   lo: 0,   hi: 169 },
+  { id: 'crystal', name: 'Crystal', img: 'assets/crystal.png', lo: 170, hi: 329 },
+  { id: 'shadow',  name: 'Shadow',  img: 'assets/shadow.png',  lo: 330, hi: 479 },
+  { id: 'slime',   name: 'Slime',   img: 'assets/slime.png',   lo: 480, hi: 629 },
+  { id: 'robo',    name: 'Robo',    img: 'assets/robo.png',    lo: 630, hi: 769 },
+  { id: 'shroom',  name: 'Shroom',  img: 'assets/shroom.png',  lo: 770, hi: 889 },
+  { id: 'ghost',   name: 'Ghost',   img: 'assets/ghost.png',   lo: 890, hi: 999 }
+];
+const GOLDEN = { id: 'golden', name: 'Golden', img: 'assets/golden.png' };
+const SPARKS = [
+  { id: 'faint',   lo: 0,  hi: 69 },
+  { id: 'bright',  lo: 70, hi: 94 },
+  { id: 'radiant', lo: 95, hi: 99 }
+];
+
+function leadingZeros(hash) {
+  let n = 0;
+  while (n < hash.length && hash.charAt(n) === '0') n++;
+  return n;
+}
+function longestZeroRun(s) {
+  let best = 0, cur = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s.charAt(i) === '0') { cur++; if (cur > best) best = cur; }
+    else cur = 0;
+  }
+  return best;
+}
+
+/* derive(height, hash) -> everything a block says about its satling */
+function derive(height, hash) {
+  hash = String(hash).toLowerCase();
+  const roll = Number(BigInt('0x' + hash.slice(-16)) % 1000n);
+  const tail = hash.slice(-GOLDEN_TAIL);
+  const run = longestZeroRun(tail);
+  const golden = run >= GOLDEN_RUN;
+  const species = golden ? GOLDEN
+    : SPECIES_TABLE.find(function (s) { return roll >= s.lo && roll <= s.hi; });
+  const sparkSeed = parseInt(hash.slice(24, 32), 16) % 100;
+  const spark = SPARKS.find(function (s) { return sparkSeed >= s.lo && sparkSeed <= s.hi; }).id;
+  const lz = leadingZeros(hash);
+  const roundBlock = height % 1000 === 0;
+  const zeroRare = lz >= RARE_ZERO_THRESHOLD;
+  const rareBlock = roundBlock || zeroRare;
+  return {
+    height: height, hash: hash, roll: roll, run: run, golden: golden,
+    species: species, spark: spark, sparkSeed: sparkSeed,
+    leadingZeros: lz, roundBlock: roundBlock, zeroRare: zeroRare,
+    rareBlock: rareBlock, wlEligible: golden || rareBlock
+  };
+}
+/*__DERIVE_END__*/
+
+/* ================= live strip ================= */
+const SOURCES = [
+  { name: 'mempool.space',    base: 'https://mempool.space/api' },
+  { name: 'blockstream.info', base: 'https://blockstream.info/api' }
+];
+const FETCH_TIMEOUT_MS = 8000;
+const POLL_MS = 30000;
+let srcIdx = 0;
+
+function $(id) { return document.getElementById(id); }
+
+function fetchTimeout(url) {
+  return new Promise(function (resolve, reject) {
+    const c = new AbortController();
+    const t = setTimeout(function () { c.abort(); }, FETCH_TIMEOUT_MS);
+    fetch(url, { signal: c.signal }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) { reject(new Error('http ' + r.status)); return; }
+      resolve(r);
+    }, function (e) { clearTimeout(t); reject(e); });
+  });
+}
+
+/* try the source that answered last first, then the other one, so a
+   single sick source never stalls the strip. resolves { data, source };
+   data is trimmed text or parsed JSON, per `json`. */
+async function fetchChain(path, json) {
+  const order = [srcIdx, 1 - srcIdx];
+  let lastErr = null;
+  for (let k = 0; k < order.length; k++) {
+    const src = SOURCES[order[k]];
+    try {
+      const r = await fetchTimeout(src.base + path);
+      const data = json ? await r.json() : (await r.text()).trim();
+      srcIdx = order[k];
+      return { data: data, source: src };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('no source answered');
+}
+
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function truncHash(h) { return h.slice(0, 16) + '\u2026' + h.slice(-16); }
+
+let liveHash = null;
+async function refreshLive() {
+  try {
+    const t = await fetchChain('/blocks/tip/hash', false);
+    const h = t.data;
+    if (!/^[0-9a-f]{64}$/.test(h)) throw new Error('bad tip hash');
+    if (h === liveHash) return;
+    const b = await fetchChain('/block/' + h, true);
+    const blk = b.data;
+    if (!blk || typeof blk.height !== 'number') throw new Error('bad block');
+    const hash = String(blk.id || h).toLowerCase();
+    const d = derive(blk.height, hash);
+    liveHash = hash;
+    const img = $('liveImg');
+    img.src = 'play/' + d.species.img;
+    img.alt = 'the ' + d.species.name.toLowerCase() + ' satling born in block ' + blk.height;
+    img.hidden = false;
+    $('livePanel').classList.toggle('gold', !!d.golden);
+    $('liveStatus').hidden = true;
+    $('liveSpecies').textContent = d.species.name.toUpperCase() + ' \u00b7 spark ' + d.spark;
+    $('liveBlock').textContent = 'born in block #' + fmtNum(blk.height);
+    $('liveHash').textContent = truncHash(hash);
+    const badge = $('liveBadge');
+    if (d.golden) {
+      badge.textContent = 'GOLDEN BIRTH \u2014 a birth here carries a guaranteed whitelist spot';
+      badge.className = 'live-badge on gold';
+    } else if (d.rareBlock) {
+      badge.textContent = 'RARE BLOCK \u2014 a birth here carries a guaranteed whitelist spot';
+      badge.className = 'live-badge on';
+    } else {
+      badge.textContent = '';
+      badge.className = 'live-badge';
+    }
+  } catch (e) {
+    /* calm failure: keep the "reading the chain\u2026" line (or the last
+       good block) and let the next poll retry on its own. */
+    if (!liveHash) $('liveStatus').textContent = 'reading the chain\u2026';
+  }
+}
+refreshLive();
+setInterval(refreshLive, POLL_MS);
+</script>
 
 </body>
 </html>
