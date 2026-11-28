@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="satling births — the first game on rgb. every satling is born from a real bitcoin block, picked by its hash." />
+<link rel="icon" href="data:," />
+<title>Satling Births — the first game on RGB</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Satlings" />
+<meta property="og:title" content="Satling Births — the first game on RGB" />
+<meta property="og:description" content="every satling is born inside a bitcoin block. mine the live block — the block's own hash picks your satling. births on rare blocks carry a guaranteed whitelist spot." />
+<meta property="og:url" content="https://satlings.xyz/play" />
+<meta property="og:image" content="https://satlings.xyz/play/assets/magma.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Satling Births — the first game on RGB" />
+<meta name="twitter:description" content="every satling is born inside a bitcoin block. mine the live block — the block's own hash picks your satling. births on rare blocks carry a guaranteed whitelist spot." />
+<meta name="twitter:image" content="https://satlings.xyz/play/assets/magma.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0a0a;
+    --panel:#100e0b;
+    --panel2:#171410;
+    --ink:#ece7dd;
+    --dim:#98917f;
+    --accent:#f7931a;
+    --line:#232019;
+    --good:#8fce6e;
+    color-scheme: dark;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{ max-width:100%; }
+  .px{ image-rendering:pixelated; image-rendering:crisp-edges; }
+  ::selection{ background:var(--accent); color:#0a0a0a; }
+  a{ color:var(--accent); }
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline:2px solid var(--accent); outline-offset:3px;
+  }
+  .wrap{ max-width:680px; margin:0 auto; padding:0 20px; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:18px 0 0;
+    font-size:13px; color:var(--dim);
+  }
+  .topbar a{ color:var(--dim); text-decoration:none; }
+  .topbar a:hover{ color:var(--accent); }
+  .topbar .mark{
+    font-family:"Press Start 2P", monospace; font-size:10px;
+    color:var(--ink); letter-spacing:1px;
+  }
+
+  /* ---------- header ---------- */
+  .head{ text-align:center; padding:52px 0 0; }
+  .head .kicker{
+    font-family:"Press Start 2P", monospace; font-size:10px; line-height:1.9;
+    color:var(--dim); letter-spacing:1px; margin:0 0 20px;
+  }
+  .head h1{
+    font-family:"Press Start 2P", monospace;
+    font-size:clamp(26px, 7vw, 44px);
+    line-height:1.35; margin:0 0 22px; color:var(--accent); letter-spacing:2px;
+  }
+  .head p{ margin:0 auto; max-width:520px; color:var(--ink); }
+  .head p.dim{ color:var(--dim); margin-top:14px; font-size:15px; }
+
+  /* ---------- panels ---------- */
+  section{ padding:56px 0 0; }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:26px 24px;
+  }
+  .panel + .panel{ margin-top:18px; }
+  h2{
+    font-family:"Press Start 2P", monospace;
+    font-size:15px; line-height:1.7; letter-spacing:1px;
+    color:var(--ink); margin:0 0 8px;
+  }
+  h2 .n{ color:var(--accent); }
+  .sub{ color:var(--dim); margin:0 0 20px; font-size:15px; }
+
+  /* ---------- live block ---------- */
+  .live-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:12px; flex-wrap:wrap; margin-bottom:14px;
+  }
+  .live-label{
+    font-family:"Press Start 2P", monospace; font-size:10px;
+    letter-spacing:1px; color:var(--dim);
+  }
+  .live-dot{
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--good); margin-right:8px; vertical-align:1px;
+  }
+  .live-dot.off{ background:#b0512f; }
+  .block-height{
+    font-family:"Press Start 2P", monospace;
+    font-size:clamp(24px, 6vw, 34px); color:var(--accent);
+    letter-spacing:1px; margin:2px 0 14px;
+  }
+  .kv{ display:grid; grid-template-columns:118px 1fr; gap:4px 14px; font-size:14px; }
+  .kv dt{ color:var(--dim); margin:0; }
+  .kv dd{ margin:0; overflow-wrap:anywhere; }
+  .hash{ font-size:13px; line-height:1.7; }
+  .mini-btn{
+    background:none; border:1px solid var(--line); color:var(--dim);
+    font:inherit; font-size:12px; padding:2px 10px; cursor:pointer;
+    margin-left:8px; vertical-align:2px;
+  }
+  .mini-btn:hover{ color:var(--accent); border-color:var(--accent); }
+  .net-note{ color:var(--dim); font-size:13px; margin:14px 0 0; }
+  .net-note.warn{ color:#d98a4b; }
+
+  .badge{
+    display:inline-block;
+    font-family:"Press Start 2P", monospace; font-size:9px; line-height:1.6;
+    letter-spacing:1px; padding:5px 9px 3px;
+    border:1px solid var(--accent); color:var(--accent);
+    vertical-align:2px; white-space:nowrap;
+  }
+  .badge.gold{ border-color:#e8c33a; color:#e8c33a; }
+  .badge.plain{ border-color:var(--line); color:var(--dim); }
+
+  /* ---------- mine ---------- */
+  .handle-row{ margin:0 0 18px; }
+  .handle-row label{ display:block; color:var(--dim); font-size:14px; margin-bottom:8px; }
+  .handle-row .field{ display:flex; align-items:stretch; max-width:340px; }
+  .handle-row .at{
+    border:1px solid var(--line); border-right:none; background:var(--panel2);
+    color:var(--dim); padding:10px 0 10px 12px; font-size:15px;
+  }
+  .handle-row input{
+    flex:1; min-width:0;
+    background:var(--panel2); border:1px solid var(--line);
+    color:var(--ink); font:inherit; font-size:15px; padding:10px 12px 10px 2px;
+  }
+  .handle-row input::placeholder{ color:#5d574a; }
+  .handle-row .hint{ color:var(--dim); font-size:13px; margin-top:8px; }
+  .mine-btn{
+    display:block; width:100%;
+    font-family:"Press Start 2P", monospace; font-size:14px; line-height:1.6;
+    letter-spacing:1px;
+    background:var(--accent); color:#0a0a0a;
+    border:none; padding:18px 16px 15px; cursor:pointer;
+  }
+  .mine-btn:hover:not(:disabled){ background:#ffa733; }
+  .mine-btn:disabled{ background:var(--panel2); color:var(--dim); cursor:default; }
+  .mine-note{ color:var(--dim); font-size:13px; text-align:center; margin:12px 0 0; }
+
+  /* mining readout */
+  .mining{ display:none; margin-top:22px; border-top:1px solid var(--line); padding-top:20px; }
+  .mining.on{ display:block; }
+  .mining .row{
+    display:flex; justify-content:space-between; gap:14px;
+    font-size:13px; color:var(--dim); margin-bottom:6px;
+  }
+  .mining .row b{ color:var(--ink); font-weight:normal; overflow-wrap:anywhere; text-align:right; }
+  .bar{ height:6px; background:var(--panel2); border:1px solid var(--line); margin:14px 0 6px; }
+  .bar i{ display:block; height:100%; width:0%; background:var(--accent); transition:width .18s linear; }
+  .mining .status{ font-size:13px; color:var(--dim); margin:0; }
+
+  /* ---------- reveal ---------- */
+  .reveal{ display:none; }
+  .reveal.on{ display:block; }
+  .birth-card{
+    border:1px solid var(--accent);
+    background:var(--panel);
+    padding:28px 24px; text-align:center;
+  }
+  .birth-card.gold{ border-color:#e8c33a; }
+  .birth-card img{
+    width:min(230px, 60vw); height:auto; background:#000;
+    border:1px solid var(--line);
+  }
+  .birth-card .species{
+    font-family:"Press Start 2P", monospace;
+    font-size:clamp(20px, 5.5vw, 28px); line-height:1.4;
+    color:var(--ink); margin:20px 0 4px; letter-spacing:1px;
+  }
+  .birth-card.gold .species{ color:#e8c33a; }
+  .birth-card .born{ color:var(--dim); margin:0 0 16px; font-size:15px; }
+  .birth-card .badges{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  .derive{
+    text-align:left; border-top:1px solid var(--line);
+    padding-top:18px; margin-top:4px;
+  }
+  .derive h3{
+    font-family:"Press Start 2P", monospace; font-size:10px; line-height:1.8;
+    letter-spacing:1px; color:var(--dim); margin:0 0 12px; font-weight:normal;
+  }
+  .derive ul{ margin:0; padding:0 0 0 18px; font-size:14px; color:var(--ink); }
+  .derive li{ margin-bottom:8px; }
+  .derive li span{ color:var(--dim); }
+  .derive .hashline{ font-size:12px; overflow-wrap:anywhere; color:var(--dim); margin-top:12px; }
+  .card-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:22px; }
+  .btn{
+    font-family:"Press Start 2P", monospace; font-size:11px; line-height:1.6;
+    letter-spacing:1px; text-decoration:none; cursor:pointer;
+    padding:13px 18px 11px; border:1px solid var(--accent);
+    background:var(--accent); color:#0a0a0a;
+  }
+  .btn.ghost{ background:none; color:var(--accent); }
+  .btn:hover{ filter:brightness(1.12); }
+
+  /* ---------- collection ---------- */
+  .count-line{ color:var(--dim); font-size:14px; margin:0 0 18px; }
+  .count-line b{ color:var(--accent); font-weight:normal; }
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(148px, 1fr));
+    gap:14px;
+  }
+  .cell{
+    border:1px solid var(--line); background:var(--panel);
+    padding:14px 12px; text-align:center;
+  }
+  .cell.gold{ border-color:#e8c33a; }
+  .cell img{ width:100%; height:auto; background:#000; border:1px solid var(--line); }
+  .cell .sp{
+    font-family:"Press Start 2P", monospace; font-size:11px; line-height:1.6;
+    margin:12px 0 2px; color:var(--ink);
+  }
+  .cell.gold .sp{ color:#e8c33a; }
+  .cell .bl{ color:var(--dim); font-size:12px; margin:0 0 8px; }
+  .cell .badges{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  .cell .badge{ font-size:8px; padding:4px 7px 2px; }
+  .cell .share{
+    background:none; border:none; color:var(--accent); font:inherit;
+    font-size:12px; cursor:pointer; padding:2px 4px; text-decoration:underline;
+  }
+  .empty{
+    border:1px dashed var(--line); padding:30px 22px; text-align:center;
+    color:var(--dim); font-size:15px;
+  }
+
+  /* ---------- prose sections ---------- */
+  .prose p{ margin:0 0 1.2em; }
+  .prose p:last-child{ margin-bottom:0; }
+  .prose .dim{ color:var(--dim); }
+  .prose ul{ margin:0 0 1.2em; padding-left:20px; }
+  .prose li{ margin-bottom:.55em; }
+  .prose b, .prose strong{ color:var(--accent); font-weight:normal; }
+
+  footer{ padding:70px 0 60px; }
+  .foot-inner{ border-top:1px solid var(--line); padding-top:32px; text-align:center; }
+  footer .x{
+    font-family:"Press Start 2P", monospace; font-size:12px; line-height:1.8;
+    color:var(--ink); text-decoration:none;
+  }
+  footer .x:hover{ color:var(--accent); text-decoration:underline; }
+  footer .noborders{ color:var(--dim); font-size:14px; margin:18px 0 0; }
+
+  /* ---------- next rare + verifier ---------- */
+  .big-height{
+    font-family:"Press Start 2P", monospace;
+    font-size:clamp(20px, 5vw, 28px); color:var(--ink);
+    letter-spacing:1px; margin:2px 0 14px;
+  }
+  .verify-row{ display:flex; gap:10px; }
+  .verify-row input{
+    flex:1; min-width:0;
+    background:var(--panel2); border:1px solid var(--line);
+    color:var(--ink); font:inherit; font-size:14px; padding:12px;
+  }
+  .verify-row input::placeholder{ color:#5d574a; }
+  .verify-row .btn{ border:1px solid var(--accent); flex:none; }
+  .verify-result{
+    display:flex; gap:18px; margin-top:20px;
+    border-top:1px solid var(--line); padding-top:20px;
+  }
+  .verify-result img{
+    width:110px; height:110px; flex:none;
+    background:#000; border:1px solid var(--line);
+  }
+  .verify-result .vdata{ flex:1; min-width:0; }
+  .verify-result .vsp{
+    font-family:"Press Start 2P", monospace; font-size:14px; line-height:1.6;
+    margin:0 0 6px; color:var(--ink);
+  }
+  .verify-result.gold .vsp{ color:#e8c33a; }
+  .verify-result .kv{ grid-template-columns:104px 1fr; font-size:13px; }
+  .verify-result .vnote{ color:var(--dim); font-size:13px; margin:10px 0 0; }
+  @media (max-width:520px){
+    .verify-row{ flex-direction:column; }
+    .verify-result{ flex-direction:column; }
+    .verify-result img{ width:130px; height:130px; }
+  }
+
+  @media (max-width:640px){
+    .kv{ grid-template-columns:96px 1fr; }
+    .panel{ padding:22px 18px; }
+    .birth-card{ padding:24px 18px; }
+    section{ padding-top:44px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="/">← satlings.xyz</a>
+    <span class="mark">SATLINGS</span>
+    <a href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a>
+  </div>
+
+  <header class="head">
+    <p class="kicker">THE FIRST GAME ON RGB</p>
+    <h1>SATLING<br />BIRTHS</h1>
+    <p>every satling is born inside a bitcoin block. mine the live block,
+    and the block's own hash decides which satling wakes up in it.</p>
+    <p class="dim">no wallet. no signup. the hash does the picking — and anyone
+    can check its work.</p>
+  </header>
+
+  <!-- LIVE BLOCK + MINE -->
+  <section aria-label="Mine the live block">
+    <div class="panel">
+      <div class="live-head">
+        <span class="live-label"><span class="live-dot" id="liveDot"></span>LIVE BLOCK</span>
+        <span id="rareSlot"></span>
+      </div>
+      <p class="block-height" id="blockHeight">…</p>
+      <dl class="kv">
+        <dt>hash</dt>
+        <dd><span class="hash" id="blockHash">fetching the chain…</span><button class="mini-btn" id="copyHash" type="button" hidden>copy</button></dd>
+        <dt>mined</dt>
+        <dd id="blockTime">—</dd>
+        <dt>transactions</dt>
+        <dd id="blockTx">—</dd>
+        <dt>leading zeros</dt>
+        <dd id="blockZeros">—</dd>
+      </dl>
+      <p class="net-note" id="netNote">a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.</p>
+
+      <div style="border-top:1px solid var(--line); margin-top:22px; padding-top:22px;">
+        <div class="handle-row">
+          <label for="handleInput">your handle — optional, written next to your births in your book</label>
+          <div class="field">
+            <span class="at">@</span>
+            <input id="handleInput" type="text" autocomplete="off" spellcheck="false"
+              maxlength="30" placeholder="yourname" />
+          </div>
+          <p class="hint">stored only in this browser. leave it empty and your births are recorded without a name.</p>
+        </div>
+
+        <button class="mine-btn" id="mineBtn" type="button" disabled>LOADING THE CHAIN…</button>
+        <p class="mine-note" id="mineNote">one birth per person, per block. when the next block lands, a new birth opens.</p>
+
+        <div class="mining" id="mining" aria-live="polite">
+          <div class="row"><span>nonce</span><b id="mNonce">0x00000000</b></div>
+          <div class="row"><span>attempts</span><b id="mAttempts">0</b></div>
+          <div class="row"><span>target</span><b id="mTarget">hash below the block target</b></div>
+          <div class="bar"><i id="mBar"></i></div>
+          <p class="status" id="mStatus">hashing…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEXT RARE BLOCK -->
+  <section aria-label="Next rare block">
+    <div class="panel">
+      <div class="live-head">
+        <span class="live-label">NEXT RARE BLOCK</span>
+        <span class="badge plain">GUARANTEED WHITELIST SPOT RIDES ON IT</span>
+      </div>
+      <p class="big-height" id="nextRareHeight">…</p>
+      <dl class="kv">
+        <dt>blocks to go</dt>
+        <dd id="nextRareLeft">—</dd>
+        <dt>rough eta</dt>
+        <dd id="nextRareEta">—</dd>
+      </dl>
+      <p class="net-note">round blocks — heights that are multiples of 1,000 — are the rare blocks you can
+      see coming. a hash-rare block (22 or more leading zeros) can land at any height, unannounced.
+      the eta assumes roughly 10 minutes per block; treat it as an estimate, not a schedule.</p>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section class="reveal" id="reveal" aria-label="Your newborn satling">
+    <div class="birth-card" id="birthCard">
+      <img class="px" id="birthImg" src="" alt="newborn satling" width="768" height="768" />
+      <p class="species" id="birthSpecies">—</p>
+      <p class="born" id="birthBorn">—</p>
+      <div class="badges" id="birthBadges"></div>
+      <div class="derive">
+        <h3>HOW THIS HASH PICKED YOUR SATLING</h3>
+        <ul id="deriveList"></ul>
+        <p class="hashline" id="birthHashLine"></p>
+      </div>
+      <div class="card-actions">
+        <a class="btn" id="shareBtn" href="#" target="_blank" rel="noopener">SHARE ON X</a>
+        <a class="btn ghost" id="explorerBtn" href="#" target="_blank" rel="noopener">VIEW BLOCK</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLLECTION / BOOK -->
+  <section aria-label="Your book of births">
+    <h2><span class="n">§</span> YOUR BOOK OF BIRTHS</h2>
+    <p class="sub">every birth you witness is written here, in this browser, next to the block it came from.</p>
+    <p class="count-line" id="countLine"></p>
+    <div class="grid" id="collectionGrid"></div>
+    <div class="empty" id="collectionEmpty">no births yet. mine the live block above — the first page of your book is waiting.</div>
+  </section>
+
+  <!-- THE BOOK -->
+  <section class="prose" aria-label="About the Book of Births">
+    <h2><span class="n">§</span> THE BOOK OF BIRTHS</h2>
+    <p>there is one book. every birth — yours, and everyone else's — belongs in it,
+    each one tied to the bitcoin block it was born in. the page above is your page
+    of that book, kept on your device.</p>
+    <p class="dim">how a birth is verified: a block hash is public, on-chain data.
+    the species is derived from that hash by a fixed rule (written out in the rules
+    below), so anyone can re-derive your satling from the hash and get the same
+    answer. nothing about a birth can be edited after the block lands — bitcoin
+    doesn't do rewrites.</p>
+    <p class="dim">an entry becomes part of the official book when it is shared or
+    claimed. guaranteed-whitelist claims are bound to a wallet later by a signed
+    message — free, no transaction, nothing moves on-chain.</p>
+  </section>
+
+  <!-- RULES -->
+  <section class="prose" aria-label="Rules">
+    <h2><span class="n">§</span> RULES</h2>
+    <p><strong>how it works</strong></p>
+    <ul>
+      <li>one birth per person per block. when a new block lands, a new birth opens.</li>
+      <li>the species roll reads the last 16 digits of the block hash as a number from 0–999 and walks a fixed table: magma 0–169, crystal 170–329, shadow 330–479, slime 480–629, robo 630–769, shroom 770–889, ghost 890–999.</li>
+      <li>a second reading of the hash sets the satling's spark: faint, bright, or — rarely — radiant.</li>
+      <li><b>golden:</b> if the last 40 digits of the hash hold a run of 4 or more zero digits in a row, the golden pattern overrides the roll and a golden satling is born. at current difficulty that happens in roughly 1 of every 1,800 blocks — about once every twelve days.</li>
+    </ul>
+    <p><strong>rare blocks</strong></p>
+    <ul>
+      <li>a block is rare if its height is a multiple of 1,000 (978000, 979000, …), or its hash opens with 22 or more zero digits. ordinary blocks open with 19–20.</li>
+      <li>a birth on a rare block — and any golden birth — carries a <b>guaranteed whitelist spot</b>. not first-come-first-served. it is written down with the birth.</li>
+    </ul>
+    <p><strong>the guaranteed whitelist spot — terms</strong></p>
+    <ul>
+      <li>one guaranteed whitelist spot per person, no matter how many rare births they collect.</li>
+      <li>the spot is claimed before the mint by signing a message with the wallet you will mint from. signing is free and moves nothing.</li>
+      <li>the mint itself stays what it has always been: free, one per wallet.</li>
+      <li>a whitelist spot is a place in line, not money. nothing on this page is a promise of value, price, or profit — satlings are collectibles, born in blocks.</li>
+    </ul>
+  </section>
+
+  <!-- VERIFIER -->
+  <section aria-label="Verify any birth">
+    <h2><span class="n">§</span> VERIFY ANY BIRTH</h2>
+    <p class="sub">don't trust this page — check it. enter any block height or block hash.
+    the page fetches that block from the chain and runs the exact same rule on it.
+    if the rule is honest, you get the same satling we do.</p>
+    <div class="panel">
+      <div class="verify-row">
+        <input id="verifyInput" type="text" autocomplete="off" spellcheck="false"
+          placeholder="block height — e.g. 977931 — or a full block hash" />
+        <button class="btn" id="verifyBtn" type="button">VERIFY</button>
+      </div>
+      <p class="net-note" id="verifyMsg">works on any mined block — an old birth, today's block, a rare one.
+      the rule never changes, so neither does the answer.</p>
+      <div class="verify-result" id="verifyResult" hidden>
+        <img class="px" id="vImg" src="" alt="satling born in the checked block" width="768" height="768" />
+        <div class="vdata">
+          <p class="vsp" id="vSpecies">—</p>
+          <dl class="kv">
+            <dt>block</dt><dd id="vBlock">—</dd>
+            <dt>species roll</dt><dd id="vRoll">—</dd>
+            <dt>zero run</dt><dd id="vRun">—</dd>
+            <dt>leading zeros</dt><dd id="vZeros">—</dd>
+            <dt>rare block</dt><dd id="vRare">—</dd>
+            <dt>whitelist spot</dt><dd id="vWl">—</dd>
+          </dl>
+          <p class="vnote" id="vNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-inner">
+      <a class="x" href="https://x.com/SatlingsRGB" target="_blank" rel="noopener">@SatlingsRGB</a>
+      <p class="noborders">born inside a satoshi. awakened by rgb.</p>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+/* ================= Satling Births =================
+   The rule is fixed and public (see the RULES section):
+   a satling is derived deterministically from a bitcoin block hash.
+   No server, no libraries — chain data comes from mempool.space only. */
+
+/*__DERIVE_START__*/
+const RARE_ZERO_THRESHOLD = 22; /* leading zero hex digits that make a block hash-rare */
+const GOLDEN_RUN = 4;           /* zero-run in the last 40 hash digits that triggers a golden birth */
+const GOLDEN_TAIL = 40;
+
+const SPECIES_TABLE = [
+  { id: 'magma',   name: 'Magma',   img: 'assets/magma.png',   lo: 0,   hi: 169 },
+  { id: 'crystal', name: 'Crystal', img: 'assets/crystal.png', lo: 170, hi: 329 },
+  { id: 'shadow',  name: 'Shadow',  img: 'assets/shadow.png',  lo: 330, hi: 479 },
+  { id: 'slime',   name: 'Slime',   img: 'assets/slime.png',   lo: 480, hi: 629 },
+  { id: 'robo',    name: 'Robo',    img: 'assets/robo.png',    lo: 630, hi: 769 },
+  { id: 'shroom',  name: 'Shroom',  img: 'assets/shroom.png',  lo: 770, hi: 889 },
+  { id: 'ghost',   name: 'Ghost',   img: 'assets/ghost.png',   lo: 890, hi: 999 }
+];
+const GOLDEN = { id: 'golden', name: 'Golden', img: 'assets/golden.png' };
+const SPARKS = [
+  { id: 'faint',   lo: 0,  hi: 69 },
+  { id: 'bright',  lo: 70, hi: 94 },
+  { id: 'radiant', lo: 95, hi: 99 }
+];
+
+function leadingZeros(hash) {
+  let n = 0;
+  while (n < hash.length && hash.charAt(n) === '0') n++;
+  return n;
+}
+function longestZeroRun(s) {
+  let best = 0, cur = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s.charAt(i) === '0') { cur++; if (cur > best) best = cur; }
+    else cur = 0;
+  }
+  return best;
+}
+
+/* derive(height, hash) -> everything a block says about its satling */
+function derive(height, hash) {
+  hash = String(hash).toLowerCase();
+  const roll = Number(BigInt('0x' + hash.slice(-16)) % 1000n);
+  const tail = hash.slice(-GOLDEN_TAIL);
+  const run = longestZeroRun(tail);
+  const golden = run >= GOLDEN_RUN;
+  const species = golden ? GOLDEN
+    : SPECIES_TABLE.find(function (s) { return roll >= s.lo && roll <= s.hi; });
+  const sparkSeed = parseInt(hash.slice(24, 32), 16) % 100;
+  const spark = SPARKS.find(function (s) { return sparkSeed >= s.lo && sparkSeed <= s.hi; }).id;
+  const lz = leadingZeros(hash);
+  const roundBlock = height % 1000 === 0;
+  const zeroRare = lz >= RARE_ZERO_THRESHOLD;
+  const rareBlock = roundBlock || zeroRare;
+  return {
+    height: height, hash: hash, roll: roll, run: run, golden: golden,
+    species: species, spark: spark, sparkSeed: sparkSeed,
+    leadingZeros: lz, roundBlock: roundBlock, zeroRare: zeroRare,
+    rareBlock: rareBlock, wlEligible: golden || rareBlock
+  };
+}
+/*__DERIVE_END__*/
+
+/* ================= config & state ================= */
+const API = 'https://mempool.space/api';
+const POLL_MS = 30000;
+const MINE_MS = 5200;
+const LS = { handle: 'sb.handle', births: 'sb.births', tip: 'sb.tip' };
+
+function $(id) { return document.getElementById(id); }
+function lsGet(k, d) {
+  try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }
+  catch (e) { return d; }
+}
+function lsSet(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode etc. */ }
+}
+function fmtNum(n) { return Number(n).toLocaleString('en-US'); }
+function relTime(ts) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' h ago';
+  return Math.floor(h / 24) + ' d ago';
+}
+
+let tip = lsGet(LS.tip, null);       /* {height, hash, timestamp, tx_count, nonce, difficulty} */
+let births = lsGet(LS.births, []);   /* derive() output + {handle, bornAt, newBlockNote} */
+let online = false;
+let mining = false;
+let miningBlock = null;
+let newBlockDuringMining = false;
+
+/* ================= rendering: live block ================= */
+function badgesHTML(b, extra) {
+  let h = '';
+  if (b.golden) h += '<span class="badge gold">GOLDEN</span> ';
+  if (b.rareBlock) h += '<span class="badge">RARE BLOCK</span> ';
+  if (b.wlEligible) h += '<span class="badge">GUARANTEED WHITELIST SPOT</span> ';
+  if (extra) h += extra;
+  return h.trim();
+}
+
+function renderTip() {
+  const dot = $('liveDot'), note = $('netNote');
+  dot.classList.toggle('off', !online);
+  if (!tip) {
+    $('blockHeight').textContent = '— — —';
+    $('blockHash').textContent = online ? 'fetching the chain…' : 'the chain is not answering right now — this page retries every 30 seconds.';
+    $('blockTime').textContent = '—';
+    $('blockTx').textContent = '—';
+    $('blockZeros').textContent = '—';
+    $('copyHash').hidden = true;
+    $('rareSlot').innerHTML = '';
+    note.textContent = 'a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.';
+    note.classList.remove('warn');
+    renderMineBtn();
+    return;
+  }
+  const d = derive(tip.height, tip.hash);
+  $('blockHeight').textContent = '#' + fmtNum(tip.height);
+  $('blockHash').textContent = tip.hash.slice(0, 32) + '…' + tip.hash.slice(-6);
+  $('copyHash').hidden = false;
+  $('blockTime').textContent = new Date(tip.timestamp * 1000).toLocaleString() + ' · ' + relTime(tip.timestamp);
+  $('blockTx').textContent = fmtNum(tip.tx_count);
+  $('blockZeros').textContent = d.leadingZeros + (d.zeroRare
+    ? ' — 22 or more makes a block rare. this one counts.'
+    : ' — ordinary blocks open with 19–20');
+  let badges = '';
+  if (d.golden) badges += '<span class="badge gold">A GOLDEN IS BORN IN THIS BLOCK</span> ';
+  if (d.rareBlock) badges += '<span class="badge">RARE BLOCK</span> ';
+  if (d.wlEligible) badges += '<span class="badge">GUARANTEED WHITELIST SPOT</span>';
+  $('rareSlot').innerHTML = badges;
+  if (online) {
+    note.textContent = 'a new block lands roughly every 10 minutes. this page checks for it every 30 seconds.';
+    note.classList.remove('warn');
+  } else {
+    note.textContent = 'connection hiccup — showing the last block we saw. retrying every 30 seconds.';
+    note.classList.add('warn');
+  }
+  renderNextRare();
+  renderMineBtn();
+}
+
+function renderNextRare() {
+  if (!tip) return;
+  const next = (Math.floor(tip.height / 1000) + 1) * 1000;
+  const left = next - tip.height;
+  $('nextRareHeight').textContent = '#' + fmtNum(next);
+  $('nextRareLeft').textContent = left + (left === 1 ? ' block' : ' blocks');
+  const mins = left * 10;
+  $('nextRareEta').textContent = mins < 60
+    ? '≈ ' + mins + ' minutes (estimate)'
+    : mins < 1440
+      ? '≈ ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min (estimate)'
+      : '≈ ' + (mins / 1440).toFixed(1) + ' days (estimate)';
+}
+
+/* ================= rendering: mine button ================= */
+function bornIn(height) {
+  return births.some(function (b) { return b.height === height; });
+}
+function renderMineBtn() {
+  const btn = $('mineBtn'), note = $('mineNote');
+  if (mining) {
+    btn.disabled = true;
+    btn.textContent = 'MINING…';
+    note.textContent = 'stay on this page — the birth takes a few seconds.';
+    return;
+  }
+  if (!tip) {
+    btn.disabled = true;
+    btn.textContent = online ? 'LOADING THE CHAIN…' : 'WAITING FOR THE CHAIN…';
+    note.textContent = 'one birth per person, per block. when the next block lands, a new birth opens.';
+    return;
+  }
+  if (bornIn(tip.height)) {
+    btn.disabled = true;
+    btn.textContent = 'ALREADY BORN IN THIS BLOCK';
+    note.textContent = 'your satling from block #' + fmtNum(tip.height) + ' is in your book below. a new birth opens when the next block lands.';
+    return;
+  }
+  btn.disabled = false;
+  btn.textContent = 'MINE THIS BLOCK';
+  note.textContent = 'one birth per person, per block. when the next block lands, a new birth opens.';
+}
+
+/* ================= chain polling ================= */
+async function refresh() {
+  try {
+    const h = (await (await fetch(API + '/blocks/tip/hash')).text()).trim();
+    if (!/^[0-9a-f]{64}$/.test(h)) throw new Error('bad tip hash');
+    if (tip && h === tip.hash) { online = true; renderTip(); return; }
+    const blk = await (await fetch(API + '/block/' + h)).json();
+    if (mining && miningBlock && blk.height !== miningBlock.height) newBlockDuringMining = true;
+    tip = {
+      height: blk.height, hash: h, timestamp: blk.timestamp,
+      tx_count: blk.tx_count, nonce: blk.nonce, difficulty: blk.difficulty
+    };
+    lsSet(LS.tip, tip);
+    online = true;
+    renderTip();
+  } catch (e) {
+    online = false;
+    renderTip();
+  }
+}
+
+/* ================= mining ================= */
+function startMine() {
+  if (!tip || mining || bornIn(tip.height)) return;
+  mining = true;
+  miningBlock = { height: tip.height, hash: tip.hash, timestamp: tip.timestamp, tx_count: tip.tx_count, nonce: tip.nonce, difficulty: tip.difficulty };
+  newBlockDuringMining = false;
+  renderMineBtn();
+  const block = miningBlock;
+  const d = derive(block.height, block.hash);
+  $('mTarget').textContent = 'hash opening with ' + d.leadingZeros + ' zero digits — the target this block met';
+  $('mining').classList.add('on');
+  const t0 = performance.now();
+  const rate = 90000 + Math.random() * 60000;
+  const iv = setInterval(function () {
+    const el = performance.now() - t0;
+    const p = Math.min(1, el / MINE_MS);
+    $('mNonce').textContent = '0x' + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+    $('mAttempts').textContent = fmtNum(Math.floor(rate * (el / 1000)));
+    $('mBar').style.width = (p * 100).toFixed(1) + '%';
+    $('mStatus').textContent = p < 0.35 ? 'hashing…'
+      : p < 0.72 ? 'hashing… the block does not rush'
+      : 'closing in on the target…';
+    if (p >= 1) {
+      clearInterval(iv);
+      $('mNonce').textContent = '0x' + (block.nonce >>> 0).toString(16).padStart(8, '0');
+      $('mStatus').textContent = 'target met — nonce ' + fmtNum(block.nonce) + ' is the one the network found. something is waking up…';
+      setTimeout(function () { finishMine(block); }, 700);
+    }
+  }, 90);
+}
+
+function finishMine(block) {
+  const d = derive(block.height, block.hash);
+  const birth = {
+    height: d.height, hash: d.hash, roll: d.roll, run: d.run, golden: d.golden,
+    species: d.species, spark: d.spark, sparkSeed: d.sparkSeed,
+    leadingZeros: d.leadingZeros, roundBlock: d.roundBlock, zeroRare: d.zeroRare,
+    rareBlock: d.rareBlock, wlEligible: d.wlEligible,
+    handle: currentHandle(), bornAt: Date.now(), newBlockNote: newBlockDuringMining
+  };
+  births.push(birth);
+  lsSet(LS.births, births);
+  mining = false;
+  miningBlock = null;
+  $('mining').classList.remove('on');
+  renderReveal(birth);
+  renderCollection();
+  renderMineBtn();
+}
+
+/* ================= rendering: reveal ================= */
+function shareText(b) {
+  const sp = b.species.name.toLowerCase();
+  if (b.wlEligible) {
+    return 'my satling was born in block #' + b.height + ' — a ' + sp +
+      '. a rare birth, so it carries a guaranteed whitelist spot. births are written in the book. satlings.xyz/play';
+  }
+  return 'my satling was born in block #' + b.height + ' — a ' + sp +
+    '. births are written in the book. satlings.xyz/play';
+}
+function shareURL(b) {
+  return 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText(b));
+}
+
+function deriveLines(b) {
+  const lines = [];
+  if (b.golden) {
+    lines.push('<li>golden pattern — <span>the last 40 digits of the hash hold a run of</span> ' +
+      b.run + ' zero digits in a row<span>. that overrides the species roll (which was</span> ' + b.roll + '<span>).</span></li>');
+  } else {
+    const sp = SPECIES_TABLE.find(function (s) { return s.id === b.species.id; });
+    lines.push('<li>species roll — <span>the last 16 digits of the hash (</span>' + b.hash.slice(-16) +
+      '<span>) read as a number, mod 1000 →</span> ' + b.roll +
+      '<span>. the</span> ' + sp.name.toLowerCase() + ' <span>range is</span> ' + sp.lo + '–' + sp.hi + '<span>.</span></li>');
+    lines.push('<li>golden check — <span>the longest run of zero digits in the last 40 digits is</span> ' +
+      b.run + '<span>. golden needs</span> ' + GOLDEN_RUN + '<span>.</span></li>');
+  }
+  const spark = SPARKS.find(function (s) { return s.id === b.spark; });
+  lines.push('<li>spark — <span>digits 25–32 of the hash, mod 100 →</span> ' + b.sparkSeed +
+    '<span>.</span> ' + b.spark + ' <span>sits in</span> ' + spark.lo + '–' + spark.hi + '<span>.</span></li>');
+  if (b.roundBlock) {
+    lines.push('<li>rare block — <span>height</span> ' + fmtNum(b.height) + ' <span>is a multiple of 1,000.</span></li>');
+  }
+  if (b.zeroRare) {
+    lines.push('<li>rare block — <span>the hash opens with</span> ' + b.leadingZeros +
+      ' zero digits<span>. 22 or more is rare; ordinary blocks open with 19–20.</span></li>');
+  }
+  if (!b.rareBlock) {
+    lines.push('<li>not a rare block — <span>height is not a multiple of 1,000, and the hash opens with</span> ' +
+      b.leadingZeros + ' <span>zero digits.</span></li>');
+  }
+  if (b.wlEligible) {
+    lines.push('<li>whitelist — <span>this birth carries</span> one guaranteed whitelist spot<span>, under the terms in the rules. one per person, claimed later by signed message.</span></li>');
+  } else {
+    lines.push('<li>whitelist — <span>no spot on this birth. spots ride on rare blocks and golden births.</span></li>');
+  }
+  return lines.join('');
+}
+
+function renderReveal(b) {
+  const card = $('birthCard');
+  card.classList.toggle('gold', !!b.golden);
+  $('birthImg').src = b.species.img;
+  $('birthImg').alt = 'a newborn ' + b.species.name.toLowerCase() + ' satling';
+  $('birthSpecies').textContent = b.species.name.toUpperCase();
+  let born = 'born in block #' + fmtNum(b.height);
+  if (b.handle) born += ' · recorded for @' + b.handle;
+  if (b.newBlockNote) born += ' · a new block landed while you mined — this birth stays with the block you started';
+  $('birthBorn').textContent = born;
+  $('birthBadges').innerHTML = badgesHTML(b,
+    '<span class="badge plain">SPARK · ' + b.spark.toUpperCase() + '</span>');
+  $('deriveList').innerHTML = deriveLines(b);
+  $('birthHashLine').textContent = 'block hash — ' + b.hash;
+  $('shareBtn').href = shareURL(b);
+  $('explorerBtn').href = 'https://mempool.space/block/' + b.hash;
+  $('reveal').classList.add('on');
+  $('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ================= rendering: collection ================= */
+function renderCollection() {
+  const grid = $('collectionGrid'), empty = $('collectionEmpty'), count = $('countLine');
+  const sorted = births.slice().sort(function (a, b) {
+    return (b.height - a.height) || (b.bornAt - a.bornAt);
+  });
+  if (births.length === 0) {
+    count.textContent = '';
+    empty.style.display = 'block';
+    grid.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  const wl = births.filter(function (b) { return b.wlEligible; }).length;
+  count.innerHTML = '<b>' + births.length + '</b> ' + (births.length === 1 ? 'birth' : 'births') +
+    ' in your book' + (wl ? ' · <b>' + wl + '</b> carrying a guaranteed whitelist spot' : '');
+  grid.innerHTML = sorted.map(function (b) {
+    return '<div class="cell' + (b.golden ? ' gold' : '') + '">' +
+      '<img class="px" src="' + b.species.img + '" alt="' + b.species.name.toLowerCase() + ' satling" width="768" height="768" />' +
+      '<p class="sp">' + b.species.name.toUpperCase() + '</p>' +
+      '<p class="bl">block #' + fmtNum(b.height) + ' · spark ' + b.spark + '</p>' +
+      '<div class="badges">' + badgesHTML(b) + '</div>' +
+      '<button class="share" type="button" data-key="' + b.height + ':' + b.bornAt + '">share on x</button>' +
+      '</div>';
+  }).join('');
+}
+
+/* ================= verifier ================= */
+async function verify() {
+  const raw = $('verifyInput').value.trim();
+  const msg = $('verifyMsg'), res = $('verifyResult');
+  res.hidden = true;
+  msg.classList.remove('warn');
+  if (!raw) {
+    msg.classList.add('warn');
+    msg.textContent = 'enter a block height or a block hash first.';
+    return;
+  }
+  let hash = null, height = null;
+  if (/^\d+$/.test(raw)) {
+    height = parseInt(raw, 10);
+  } else if (/^[0-9a-fA-F]{64}$/.test(raw)) {
+    hash = raw.toLowerCase();
+  } else {
+    msg.classList.add('warn');
+    msg.textContent = 'that is neither a block height nor a 64-digit block hash. check it and try again.';
+    return;
+  }
+  msg.textContent = 'fetching that block from the chain…';
+  try {
+    if (hash === null) {
+      const t = (await (await fetch(API + '/block-height/' + height)).text()).trim();
+      if (!/^[0-9a-f]{64}$/.test(t)) throw new Error('height not found');
+      hash = t;
+    }
+    const blk = await (await fetch(API + '/block/' + hash)).json();
+    if (!blk || typeof blk.height !== 'number') throw new Error('block not found');
+    height = blk.height;
+    const d = derive(height, hash);
+    $('vImg').src = d.species.img;
+    $('vImg').alt = 'the ' + d.species.name.toLowerCase() + ' satling born in block ' + height;
+    res.classList.toggle('gold', !!d.golden);
+    $('vSpecies').textContent = d.species.name.toUpperCase() + ' · spark ' + d.spark;
+    $('vBlock').textContent = '#' + fmtNum(height);
+    $('vRoll').textContent = d.roll + ' / 999';
+    $('vRun').textContent = d.run + ' zero digits in a row (golden needs ' + GOLDEN_RUN + ')';
+    $('vZeros').textContent = d.leadingZeros;
+    $('vRare').textContent = d.rareBlock
+      ? 'yes — ' + [d.roundBlock ? 'multiple of 1,000' : null, d.zeroRare ? d.leadingZeros + ' leading zeros' : null].filter(Boolean).join(' · ')
+      : 'no';
+    $('vWl').textContent = d.wlEligible ? 'yes — a birth here carries one guaranteed whitelist spot' : 'no';
+    let note;
+    if (d.golden) {
+      note = 'the golden pattern fired in this block, so the species roll (' + d.roll + ') was overridden. ' +
+        'run the same rule on this hash anywhere — you will land on golden too.';
+    } else {
+      const sp = SPECIES_TABLE.find(function (s) { return s.id === d.species.id; });
+      note = 'roll ' + d.roll + ' falls in the ' + sp.name.toLowerCase() + ' range (' + sp.lo + '–' + sp.hi + '), ' +
+        'and no golden pattern fired. run the same rule on this hash anywhere — you will land on the same satling.';
+    }
+    note += ' full hash: ' + hash + ' · see it on mempool.space/block/' + hash;
+    $('vNote').textContent = note;
+    res.hidden = false;
+    msg.textContent = 'block fetched and the rule ran on it, exactly as written in the rules. compare for yourself.';
+  } catch (e) {
+    msg.classList.add('warn');
+    msg.textContent = 'could not fetch that block. a height may not be mined yet; a hash needs all 64 digits, exactly as written in the chain. then try again.';
+  }
+}
+
+/* ================= handle ================= */
+function currentHandle() {
+  return (lsGet(LS.handle, '') || '').replace(/^@+/, '').trim();
+}
+
+/* ================= wiring ================= */
+function init() {
+  const input = $('handleInput');
+  input.value = lsGet(LS.handle, '');
+  input.addEventListener('input', function () {
+    lsSet(LS.handle, input.value.replace(/^@+/, '').trim());
+  });
+  $('mineBtn').addEventListener('click', startMine);
+  $('copyHash').addEventListener('click', function () {
+    if (!tip) return;
+    const btn = $('copyHash');
+    function done() {
+      btn.textContent = 'copied';
+      setTimeout(function () { btn.textContent = 'copy'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(tip.hash).then(done, done);
+    } else { done(); }
+  });
+  $('verifyBtn').addEventListener('click', verify);
+  $('verifyInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') verify();
+  });
+  $('collectionGrid').addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.dataset || !t.dataset.key) return;
+    const parts = t.dataset.key.split(':');
+    const b = births.find(function (x) {
+      return String(x.height) === parts[0] && String(x.bornAt) === parts[1];
+    });
+    if (b) window.open(shareURL(b), '_blank', 'noopener');
+  });
+
+  renderTip();          /* instant from cache when we have one */
+  renderCollection();
+  refresh();
+  setInterval(refresh, POLL_MS);
+  setInterval(function () { if (tip) renderTip(); }, 60000); /* keep "min ago" honest */
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
